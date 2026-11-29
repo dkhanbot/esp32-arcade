@@ -11,7 +11,7 @@
   // ---------- Tuning ----------
   const T = {
     gravity: 1500, flap: -440, maxFall: 720,
-    playerR: 16, spriteSize: 52,
+    playerR: 16, spriteSize: 60,
     speed0: 170, speedMax: 245, speedPerPoint: 2,
     gap0: 190, gapMin: 148, gapPerPoint: 1.2,
     spacing: 280, groundH: 44, edge: 60, maxShift: 230,
@@ -19,6 +19,13 @@
   };
   const STEP = 1 / 120; // fixed physics step: same feel on 60, 120 and 144 Hz screens
   const ROCK_BASE_R = 40;
+  // Hitbox circles and engine position in sprite units (x points to the nose); they turn with the
+  // player. The ship's fins are left out on purpose, so near misses feel fair.
+  const SHAPES = {
+    placeholder: { hit: [{ x: 0, y: 0, r: 16 }], tail: { x: -14, y: 8 } },
+    ship: { hit: [{ x: -9.1, y: 2.7, r: 9.4 }, { x: 5.7, y: 2.7, r: 10.3 }, { x: 19.8, y: 2.1, r: 7.4 }],
+            tail: { x: -25.5, y: 2.1 } },
+  };
   const ROCK_COLORS = [['#9b8f84', '#5e554d'], ['#85807c', '#4d4946'], ['#97826d', '#5a4a3b'], ['#8d8f99', '#4f5160']];
 
   // ---------- Storage (may be unavailable in private mode / sign-in windows) ----------
@@ -46,6 +53,12 @@
   const speed = () => Math.min(T.speedMax, T.speed0 + score * T.speedPerPoint);
   const gapSize = () => Math.max(T.gapMin, T.gap0 - score * T.gapPerPoint);
   const playerX = () => clamp(W * 0.3, 90, 240);
+  const shape = () => (spriteReady ? SHAPES.ship : SHAPES.placeholder);
+  // A point on the player (sprite units) in world coordinates, following its rotation.
+  const onPlayer = (p) => {
+    const c = Math.cos(player.angle), s = Math.sin(player.angle);
+    return { x: player.x + p.x * c - p.y * s, y: player.y + p.x * s + p.y * c };
+  };
 
   // ---------- Layout ----------
   function resize() {
@@ -157,9 +170,10 @@
   function flap() {
     player.vy = T.flap;
     player.wing = 0.25;
+    const tail = onPlayer(shape().tail);
     for (let i = 0; i < 5; i++) {
       particles.push({
-        x: player.x - 14, y: player.y + 8, vx: rand(-160, -60), vy: rand(40, 140),
+        x: tail.x, y: tail.y, vx: rand(-160, -60), vy: rand(40, 140),
         life: 0, max: rand(0.25, 0.4), size: rand(2, 4), color: Math.random() < 0.5 ? '#ffcc33' : '#ff8a3d',
       });
     }
@@ -196,10 +210,13 @@
   }
 
   function hitsRock(col, bobY) {
+    const circles = shape().hit.map((h) => ({ ...onPlayer(h), r: h.r }));
     for (const rock of col.rocks) {
-      const dx = col.x + rock.dx - player.x, dy = rock.dy + bobY - player.y;
-      const rr = rock.r * 0.86 + T.playerR;
-      if (dx * dx + dy * dy < rr * rr) return true;
+      for (const c of circles) {
+        const dx = col.x + rock.dx - c.x, dy = rock.dy + bobY - c.y;
+        const rr = rock.r * 0.86 + c.r;
+        if (dx * dx + dy * dy < rr * rr) return true;
+      }
     }
     return false;
   }
