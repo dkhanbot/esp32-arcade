@@ -1,0 +1,4 @@
+EmulatorJS 4.2.3 (GPL-3.0): https://github.com/EmulatorJS/EmulatorJS/tree/v4.2.3
+npm packages: @emulatorjs/emulatorjs@4.2.3, @emulatorjs/core-fceumm@4.2.3 @emulatorjs/core-stella2014@4.2.3 
+Cores (libretro, GPL-2.0): https://github.com/libretro/libretro-fceumm  https://github.com/libretro/stella2014-libretro
+Each core's license text is inside its .data archive.

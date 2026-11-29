@@ -141,8 +141,9 @@ static esp_err_t file_get_handler(httpd_req_t *req)
         }
         return send_file(req, path, path, false);
     }
+    // A real 404 (not a redirect) so scripts like EmulatorJS can tell a file is missing.
     ESP_LOGD(TAG, "404 %s", uri);
-    return redirect(req, "/");
+    return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not found");
 }
 
 static esp_err_t send_json(httpd_req_t *req, cJSON *json)
