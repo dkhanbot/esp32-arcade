@@ -1,0 +1,21 @@
+menu "Arcade"
+
+    config ARCADE_AP_SSID_PREFIX
+        string "Hotspot name prefix"
+        default "Arcade"
+        help
+            The board's hotspot is named <prefix>-XXXX, where XXXX comes from the board's
+            MAC address, so several boards in one room don't collide.
+
+    config ARCADE_AP_PASSWORD
+        string "Hotspot password"
+        default ""
+        help
+            Leave empty for an open hotspot (easiest to join). Otherwise 8 or more characters.
+
+    config ARCADE_AP_MAX_CLIENTS
+        int "Max devices on the hotspot"
+        range 1 10
+        default 6
+
+endmenu

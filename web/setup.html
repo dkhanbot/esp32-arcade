@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wi-Fi Settings</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .nets { list-style: none; padding: 0; margin: 8px 0 0; }
+  .nets li button {
+    width: 100%; text-align: left; background: #0c1330; color: var(--text);
+    margin: 4px 0; display: flex; justify-content: space-between; font-weight: 500;
+  }
+  #state b.ok { color: var(--ok); }
+  #state b.bad { color: var(--danger); }
+  #msg { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Wi-Fi <span>Settings</span></h1>
+
+  <div class="card" id="state"><p class="muted">Loading…</p></div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Join your home Wi-Fi</h2>
+    <p class="muted">Optional. The arcade always keeps its own hotspot. On your home Wi-Fi it can also
+      be reached from any device on that network. The hotspot may drop for a few seconds while it
+      connects.</p>
+    <div class="row"><button class="secondary" id="scan">Find networks</button></div>
+    <ul class="nets" id="nets"></ul>
+    <form id="form">
+      <label for="ssid">Network name</label>
+      <input id="ssid" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" required>
+      <label for="pass">Password</label>
+      <input id="pass" type="password" autocomplete="off" maxlength="63">
+      <div class="row"><button type="submit">Connect</button></div>
+    </form>
+    <p id="msg" class="muted"></p>
+  </div>
+
+  <p><a href="/">← Back to the arcade</a></p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  };
+  const r = await fetch(path, opts);
+  return r.json();
+}
+
+async function refresh() {
+  let s;
+  try { s = await api('/api/status'); } catch { return; }
+  let home;
+  if (!s.homeSsid) {
+    home = 'Not set up';
+  } else if (s.homeConnected) {
+    home = `<b class="ok">Connected</b> to ${esc(s.homeSsid)}<br>
+      On that network, open <a href="http://${s.homeIp}/">http://${s.homeIp}</a>
+      or <a href="http://${s.hostname}.local/">http://${s.hostname}.local</a>`;
+  } else {
+    home = `<b class="bad">${esc(s.homeError || 'Connecting…')}</b> (${esc(s.homeSsid)})`;
+  }
+  $('state').innerHTML = `
+    <p>Hotspot: <b>${esc(s.hotspot)}</b> → <a href="${s.hotspotUrl}">${s.hotspotUrl}</a></p>
+    <p>Home Wi-Fi: ${home}</p>
+    ${s.homeSsid ? '<div class="row"><button class="danger" id="forget">Forget home Wi-Fi</button></div>' : ''}`;
+  const f = $('forget');
+  if (f) f.onclick = async () => { await api('/api/forget', {}); refresh(); };
+}
+
+$('scan').onclick = async () => {
+  const b = $('scan');
+  b.disabled = true; b.textContent = 'Searching…';
+  try {
+    const nets = await api('/api/scan');
+    $('nets').innerHTML = nets.length ? nets.map((n) =>
+      `<li><button type="button" data-ssid="${esc(n.ssid)}">
+         <span>${esc(n.ssid)}</span><span>${n.secure ? '🔒' : ''} ${bars(n.rssi)}</span>
+       </button></li>`).join('') : '<li class="muted">No networks found. Try again.</li>';
+    $('nets').querySelectorAll('button').forEach((el) => el.onclick = () => {
+      $('ssid').value = el.dataset.ssid; $('pass').focus();
+    });
+  } catch { $('msg').textContent = 'Search failed. Try again.'; }
+  b.disabled = false; b.textContent = 'Find networks';
+};
+
+function bars(rssi) { return rssi > -55 ? '▂▄▆█' : rssi > -67 ? '▂▄▆' : rssi > -78 ? '▂▄' : '▂'; }
+
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  $('msg').textContent = 'Connecting…';
+  try {
+    const r = await api('/api/wifi', { ssid: $('ssid').value, password: $('pass').value });
+    $('msg').textContent = r.ok ? 'Saved. Checking connection…' : r.error;
+    if (r.ok) $('pass').value = '';
+  } catch {
+    $('msg').textContent = 'Saved. If this page stopped responding, rejoin the arcade hotspot.';
+  }
+  setTimeout(refresh, 4000);
+};
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
