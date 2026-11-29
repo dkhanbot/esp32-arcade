@@ -23,6 +23,21 @@
   <div class="card" id="state"><p class="muted">Loading…</p></div>
 
   <div class="card">
+    <h2 style="margin-top:0">Hotspot name</h2>
+    <p class="muted">The Wi-Fi name this arcade shows on phones. After saving, every device is
+      disconnected and needs to join the new name.</p>
+    <form id="nameForm">
+      <label for="apName">Name</label>
+      <input id="apName" autocomplete="off" spellcheck="false" required>
+      <div class="row">
+        <button type="submit">Save name</button>
+        <button type="button" class="secondary" id="nameReset">Use default</button>
+      </div>
+    </form>
+    <p id="nameMsg" class="muted"></p>
+  </div>
+
+  <div class="card">
     <h2 style="margin-top:0">Join your home Wi-Fi</h2>
     <p class="muted">Optional. The arcade always keeps its own hotspot. On your home Wi-Fi it can also
       be reached from any device on that network. The hotspot may drop for a few seconds while it
@@ -72,7 +87,28 @@ async function refresh() {
     ${s.homeSsid ? '<div class="row"><button class="danger" id="forget">Forget home Wi-Fi</button></div>' : ''}`;
   const f = $('forget');
   if (f) f.onclick = async () => { await api('/api/forget', {}); refresh(); };
+  defaultName = s.hotspotDefault;
+  if (!$('apName').value) $('apName').value = s.hotspot;
 }
+
+let defaultName = '';
+
+async function rename(name) {
+  if (new TextEncoder().encode(name).length > 32) {
+    $('nameMsg').textContent = 'Too long: names can be up to 32 characters (emoji count as 4).';
+    return;
+  }
+  const shown = name || defaultName;
+  try {
+    const r = await api('/api/hotspot', { name });
+    if (!r.ok) { $('nameMsg').textContent = r.error; return; }
+  } catch { /* the reply can be lost as the hotspot restarts */ }
+  $('apName').value = shown;
+  $('nameMsg').innerHTML = `Saved. In a moment, join <b>${esc(shown)}</b> in your Wi-Fi settings.`;
+}
+
+$('nameForm').onsubmit = (e) => { e.preventDefault(); rename($('apName').value.trim()); };
+$('nameReset').onclick = () => rename('');
 
 $('scan').onclick = async () => {
   const b = $('scan');

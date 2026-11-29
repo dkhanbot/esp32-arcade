@@ -12,6 +12,7 @@
 #include "esp_wifi.h"
 #include "lwip/inet.h"
 #include "mdns.h"
+#include "nvs.h"
 
 static const char *TAG = "wifi";
 
@@ -22,6 +23,8 @@ static esp_netif_t *s_ap_netif;
 static esp_netif_t *s_sta_netif;
 static esp_timer_handle_t s_retry_timer;
 static char s_ap_ssid[33];
+static char s_default_ssid[33];
+static esp_timer_handle_t s_rename_timer;
 static char s_hostname[32];
 static char s_ap_ip[16] = "192.168.4.1";
 static char s_portal_url[40];
@@ -112,6 +115,68 @@ static void start_mdns(void)
     mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
 }
 
+#define NVS_NS "arcade"
+#define NVS_KEY_AP_NAME "ap_name"
+
+/* Hotspot name: a custom one saved from the settings page, else the build default. */
+static void load_ap_name(const uint8_t *mac)
+{
+#if CONFIG_ARCADE_AP_SSID_SUFFIX
+    snprintf(s_default_ssid, sizeof(s_default_ssid), "%.27s-%02X%02X", CONFIG_ARCADE_AP_SSID, mac[4], mac[5]);
+#else
+    strlcpy(s_default_ssid, CONFIG_ARCADE_AP_SSID, sizeof(s_default_ssid));
+#endif
+    strlcpy(s_ap_ssid, s_default_ssid, sizeof(s_ap_ssid));
+    nvs_handle_t h;
+    if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK) {
+        size_t len = sizeof(s_ap_ssid);
+        if (nvs_get_str(h, NVS_KEY_AP_NAME, s_ap_ssid, &len) != ESP_OK || !s_ap_ssid[0]) {
+            strlcpy(s_ap_ssid, s_default_ssid, sizeof(s_ap_ssid));
+        }
+        nvs_close(h);
+    }
+}
+
+static void apply_ap_name(void *arg)
+{
+    wifi_config_t ap = {0};
+    esp_wifi_get_config(WIFI_IF_AP, &ap); // keep channel, password, client limit
+    memset(ap.ap.ssid, 0, sizeof(ap.ap.ssid));
+    ap.ap.ssid_len = strlen(s_ap_ssid);
+    memcpy(ap.ap.ssid, s_ap_ssid, ap.ap.ssid_len);
+    esp_wifi_set_config(WIFI_IF_AP, &ap);
+    mdns_instance_name_set(s_ap_ssid);
+    ESP_LOGI(TAG, "Hotspot renamed to \"%s\"", s_ap_ssid);
+}
+
+esp_err_t wifi_mgr_set_hotspot_name(const char *name)
+{
+    size_t len = strlen(name);
+    if (len > 32) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = len ? nvs_set_str(h, NVS_KEY_AP_NAME, name) : nvs_erase_key(h, NVS_KEY_AP_NAME);
+    if (err == ESP_ERR_NVS_NOT_FOUND) {
+        err = ESP_OK; // resetting a name that was never set
+    }
+    if (err == ESP_OK) {
+        err = nvs_commit(h);
+    }
+    nvs_close(h);
+    if (err != ESP_OK) {
+        return err;
+    }
+    strlcpy(s_ap_ssid, len ? name : s_default_ssid, sizeof(s_ap_ssid));
+    // Renaming drops every device off the hotspot, so let the HTTP reply get out first.
+    esp_timer_stop(s_rename_timer);
+    return esp_timer_start_once(s_rename_timer, 1000 * 1000);
+}
+
 void wifi_mgr_start(void)
 {
     s_ap_netif = esp_netif_create_default_wifi_ap();
@@ -119,7 +184,7 @@ void wifi_mgr_start(void)
 
     uint8_t mac[6];
     esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
-    snprintf(s_ap_ssid, sizeof(s_ap_ssid), "%s-%02X%02X", CONFIG_ARCADE_AP_SSID_PREFIX, mac[4], mac[5]);
+    load_ap_name(mac);
     snprintf(s_hostname, sizeof(s_hostname), "arcade-%02x%02x", mac[4], mac[5]);
     esp_netif_set_hostname(s_sta_netif, s_hostname);
 
@@ -131,6 +196,8 @@ void wifi_mgr_start(void)
 
     const esp_timer_create_args_t timer_args = {.callback = retry_timer_cb, .name = "wifi_retry"};
     ESP_ERROR_CHECK(esp_timer_create(&timer_args, &s_retry_timer));
+    const esp_timer_create_args_t rename_args = {.callback = apply_ap_name, .name = "ap_rename"};
+    ESP_ERROR_CHECK(esp_timer_create(&rename_args, &s_rename_timer));
 
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&init));
@@ -229,6 +296,7 @@ cJSON *wifi_mgr_status_json(void)
 
     cJSON *j = cJSON_CreateObject();
     cJSON_AddStringToObject(j, "hotspot", s_ap_ssid);
+    cJSON_AddStringToObject(j, "hotspotDefault", s_default_ssid);
     cJSON_AddStringToObject(j, "hotspotUrl", s_portal_url);
     cJSON_AddStringToObject(j, "hostname", s_hostname);
     cJSON_AddStringToObject(j, "homeSsid", s_home_configured ? ssid : "");

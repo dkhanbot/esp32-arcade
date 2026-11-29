@@ -6,7 +6,7 @@ iPhone, Android, Windows and Mac browsers, with no app and no internet needed.
 ## For players
 
 1. Plug the board into any USB power (a phone charger or a laptop).
-2. On your phone or computer, join the Wi-Fi network named **Arcade-XXXX**.
+2. On your phone or computer, join the Wi-Fi network named **Pocket Arcade** (or the name on your sticker).
 3. The arcade page should open by itself. If it doesn't, open **http://192.168.4.1** in your
    browser. If it opened in a small sign-in window, use Safari or Chrome instead for full screen.
 4. Pick a game:
@@ -41,5 +41,5 @@ idf.py build
 idf.py -p /dev/cu.usbmodem* flash monitor
 ```
 
-Hotspot name prefix, password (open by default) and client limit are under
+Default hotspot name, password (open by default) and client limit are under
 `idf.py menuconfig` → **Arcade**.

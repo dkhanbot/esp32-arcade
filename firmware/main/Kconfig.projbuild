@@ -1,11 +1,18 @@
 menu "Arcade"
 
-    config ARCADE_AP_SSID_PREFIX
-        string "Hotspot name prefix"
-        default "Arcade"
+    config ARCADE_AP_SSID
+        string "Default hotspot name"
+        default "Pocket Arcade"
         help
-            The board's hotspot is named <prefix>-XXXX, where XXXX comes from the board's
-            MAC address, so several boards in one room don't collide.
+            The hotspot name every board starts with. Each board can be renamed later from
+            its Wi-Fi settings page (http://192.168.4.1/setup.html).
+
+    config ARCADE_AP_SSID_SUFFIX
+        bool "Add a unique -XXXX to the default name"
+        default n
+        help
+            Appends four characters from the board's MAC address (e.g. "Pocket Arcade-3F2A"),
+            so boards in the same room show up as separate networks.
 
     config ARCADE_AP_PASSWORD
         string "Hotspot password"

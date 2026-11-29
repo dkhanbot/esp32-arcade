@@ -9,6 +9,10 @@ void wifi_mgr_start(void);
 /* Saves home Wi-Fi credentials (kept across reboots) and starts connecting. */
 esp_err_t wifi_mgr_set_home(const char *ssid, const char *password);
 
+/* Renames the hotspot (saved across reboots); "" restores the default name. Devices on the
+ * hotspot are dropped about a second later and must join the new name. */
+esp_err_t wifi_mgr_set_hotspot_name(const char *name);
+
 /* Forgets the home Wi-Fi network. The hotspot stays on. */
 void wifi_mgr_forget_home(void);
 

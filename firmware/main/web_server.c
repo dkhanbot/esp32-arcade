@@ -179,23 +179,52 @@ static esp_err_t scan_handler(httpd_req_t *req)
     return send_json(req, wifi_mgr_scan_json());
 }
 
-static esp_err_t set_wifi_handler(httpd_req_t *req)
+/* Reads a small JSON request body. Returns NULL (and replies) if it's missing or too big. */
+static cJSON *read_json(httpd_req_t *req)
 {
     char body[256];
     if (req->content_len <= 0 || req->content_len >= sizeof(body)) {
-        return send_ok(req, false, "Bad request");
+        send_ok(req, false, "Bad request");
+        return NULL;
     }
     int got = 0;
     while (got < req->content_len) {
         int r = httpd_req_recv(req, body + got, req->content_len - got);
         if (r <= 0) {
-            return ESP_FAIL;
+            send_ok(req, false, "Bad request");
+            return NULL;
         }
         got += r;
     }
     body[got] = '\0';
-
     cJSON *j = cJSON_Parse(body);
+    if (!j) {
+        send_ok(req, false, "Bad request");
+    }
+    return j;
+}
+
+static esp_err_t set_hotspot_handler(httpd_req_t *req)
+{
+    cJSON *j = read_json(req);
+    if (!j) {
+        return ESP_OK;
+    }
+    const char *name = cJSON_GetStringValue(cJSON_GetObjectItem(j, "name"));
+    esp_err_t err = name ? wifi_mgr_set_hotspot_name(name) : ESP_ERR_INVALID_ARG;
+    cJSON_Delete(j);
+    if (err == ESP_ERR_INVALID_ARG) {
+        return send_ok(req, false, "Names can be up to 32 characters (emoji count as 4)");
+    }
+    return send_ok(req, err == ESP_OK, err == ESP_OK ? NULL : esp_err_to_name(err));
+}
+
+static esp_err_t set_wifi_handler(httpd_req_t *req)
+{
+    cJSON *j = read_json(req);
+    if (!j) {
+        return ESP_OK;
+    }
     const char *ssid = cJSON_GetStringValue(cJSON_GetObjectItem(j, "ssid"));
     const char *pass = cJSON_GetStringValue(cJSON_GetObjectItem(j, "password"));
     esp_err_t err = ssid ? wifi_mgr_set_home(ssid, pass ? pass : "") : ESP_ERR_INVALID_ARG;
@@ -230,6 +259,7 @@ void web_server_start(void)
         {.uri = "/api/scan", .method = HTTP_GET, .handler = scan_handler},
         {.uri = "/api/wifi", .method = HTTP_POST, .handler = set_wifi_handler},
         {.uri = "/api/forget", .method = HTTP_POST, .handler = forget_wifi_handler},
+        {.uri = "/api/hotspot", .method = HTTP_POST, .handler = set_hotspot_handler},
         {.uri = "/*", .method = HTTP_GET, .handler = file_get_handler}, // must be last
     };
     for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
