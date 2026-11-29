@@ -26,7 +26,7 @@
     ship: { hit: [{ x: -9.1, y: 2.7, r: 9.4 }, { x: 5.7, y: 2.7, r: 10.3 }, { x: 19.8, y: 2.1, r: 7.4 }],
             tail: { x: -25.5, y: 2.1 } },
   };
-  const ROCK_COLORS = [['#9b8f84', '#5e554d'], ['#85807c', '#4d4946'], ['#97826d', '#5a4a3b'], ['#8d8f99', '#4f5160']];
+  const ROCK_VARIANTS = 18;
 
   // ---------- Storage (may be unavailable in private mode / sign-in windows) ----------
   const store = {
@@ -92,44 +92,10 @@
     }
   }
 
-  // Pre-render a few asteroid shapes once per resize; drawing a bitmap is much cheaper than paths.
+  // Pre-render the asteroid looks once per resize (see rocks.js); drawing a bitmap is much
+  // cheaper than painting every rock each frame.
   function makeRockSprites() {
-    rockSprites = [];
-    const px = Math.ceil(ROCK_BASE_R * 2.2 * scale);
-    for (let v = 0; v < 10; v++) {
-      const c = document.createElement('canvas');
-      c.width = c.height = px;
-      const g = c.getContext('2d');
-      const k = px / (ROCK_BASE_R * 2.2);
-      g.translate(px / 2, px / 2);
-      g.scale(k, k);
-      const [light, dark] = ROCK_COLORS[v % ROCK_COLORS.length];
-      const n = 10 + Math.floor(Math.random() * 4);
-      g.beginPath();
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        const r = ROCK_BASE_R * rand(0.78, 1);
-        g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
-      }
-      g.closePath();
-      const fill = g.createRadialGradient(-12, -14, 4, 0, 0, ROCK_BASE_R * 1.1);
-      fill.addColorStop(0, light);
-      fill.addColorStop(1, dark);
-      g.fillStyle = fill;
-      g.fill();
-      g.lineWidth = 2.5;
-      g.strokeStyle = 'rgba(0,0,0,.45)';
-      g.stroke();
-      g.clip();
-      for (let i = 0; i < 4; i++) {
-        const cx = rand(-22, 22), cy = rand(-22, 22), cr = rand(4, 10);
-        g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2);
-        g.fillStyle = 'rgba(0,0,0,.22)'; g.fill();
-        g.beginPath(); g.arc(cx - cr * 0.25, cy - cr * 0.25, cr * 0.7, 0, Math.PI * 2);
-        g.fillStyle = 'rgba(255,255,255,.07)'; g.fill();
-      }
-      rockSprites.push(c);
-    }
+    rockSprites = Array.from({ length: ROCK_VARIANTS }, () => Rocks.make(scale, ROCK_BASE_R));
   }
 
   // ---------- World ----------
@@ -140,15 +106,31 @@
     const gapY = clamp(rand(lo, hi), prev - T.maxShift, prev + T.maxShift);
     const bob = score >= T.bobFrom && Math.random() < 0.5 ? T.bobAmp * rand(0.6, 1) : 0;
     const rocks = [];
-    const add = (cy, r) => rocks.push({
-      dx: rand(-8, 8), dy: cy, r, rot: rand(0, Math.PI * 2), spin: rand(-1.2, 1.2),
+    const gapTop = gapY - gap / 2, gapBottom = gapY + gap / 2;
+    const add = (dx, cy, r) => rocks.push({
+      dx, dy: cy, r, rot: rand(0, Math.PI * 2), spin: rand(-1.2, 1.2) * (26 / r), // small ones spin faster
       sprite: Math.floor(Math.random() * rockSprites.length),
     });
-    // Stack asteroids upward from the top edge of the gap, then downward from the bottom edge.
-    let r = rand(20, 32), cy = gapY - gap / 2 - r;
-    while (cy + r > -bob - 10) { add(cy, r); const nr = rand(18, 34); cy -= r + nr - rand(4, 10); r = nr; }
-    r = rand(20, 32); cy = gapY + gap / 2 + r;
-    while (cy - r < groundY + bob + 10) { add(cy, r); const nr = rand(18, 34); cy += r + nr - rand(4, 10); r = nr; }
+    // Stack asteroids away from the gap: dir -1 builds up from its top edge, +1 down from its bottom.
+    const stack = (dir) => {
+      const limit = dir < 0 ? -bob - 10 : groundY + bob + 10;
+      let r = rand(18, 32), cy = (dir < 0 ? gapTop : gapBottom) + dir * r;
+      while (dir < 0 ? cy + r > limit : cy - r < limit) {
+        const dx = rand(-8, 8);
+        add(dx, cy, r);
+        if (Math.random() < 0.3) { // a smaller chunk off to one side, never poking into the gap
+          const sr = rand(7, 13), sy = cy + rand(-0.5, 0.5) * r;
+          if (dir < 0 ? sy + sr <= gapTop - 2 : sy - sr >= gapBottom + 2) {
+            add(dx + (Math.random() < 0.5 ? -1 : 1) * (r * 0.8 + sr * 0.5), sy, sr);
+          }
+        }
+        const nr = rand(16, 38);
+        cy += dir * (r + nr - rand(4, 10));
+        r = nr;
+      }
+    };
+    stack(-1);
+    stack(1);
     return { x, gapY, bob, phase: rand(0, Math.PI * 2), rocks, scored: false };
   }
 
@@ -214,7 +196,7 @@
     for (const rock of col.rocks) {
       for (const c of circles) {
         const dx = col.x + rock.dx - c.x, dy = rock.dy + bobY - c.y;
-        const rr = rock.r * 0.86 + c.r;
+        const rr = rock.r * rockSprites[rock.sprite].hitK + c.r;
         if (dx * dx + dy * dy < rr * rr) return true;
       }
     }
@@ -256,7 +238,7 @@
         col.phase += dt * 1.6;
         const bobY = col.bob * Math.sin(col.phase);
         for (const rock of col.rocks) rock.rot += rock.spin * dt;
-        if (Math.abs(col.x - player.x) < 60 && hitsRock(col, bobY)) { crash(); break; }
+        if (Math.abs(col.x - player.x) < 110 && hitsRock(col, bobY)) { crash(); break; }
         if (!col.scored && col.x < player.x) {
           col.scored = true;
           score++;
@@ -264,7 +246,7 @@
           sfx.point();
         }
       }
-      if (columns.length && columns[0].x < -80) columns.shift();
+      if (columns.length && columns[0].x < -140) columns.shift();
       const lastX = columns.length ? columns[columns.length - 1].x : W;
       if (lastX < W + T.spacing) columns.push(newColumn(lastX + T.spacing));
     }
@@ -303,7 +285,7 @@
     for (const col of columns) {
       const bobY = col.bob * Math.sin(col.phase);
       for (const rock of col.rocks) {
-        const img = rockSprites[rock.sprite];
+        const img = rockSprites[rock.sprite].canvas;
         const k = rock.r / ROCK_BASE_R, c = Math.cos(rock.rot) * k * scale, s = Math.sin(rock.rot) * k * scale;
         ctx.setTransform(c, s, -s, c, (col.x + rock.dx) * scale + sx, (rock.dy + bobY) * scale + sy);
         const half = ROCK_BASE_R * 1.1;

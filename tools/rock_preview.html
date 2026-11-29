@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Dev preview of the procedural asteroids (web/flap/rocks.js). Open this file in a browser;
+     reload for a new random batch. Top: close-up. Bottom: game size beside the ship. -->
+<html><head><meta charset="utf-8"><title>Rock preview</title>
+<style>body{margin:0;background:#0b1236}canvas{display:block}</style></head>
+<body><canvas id="c" width="1200" height="900"></canvas>
+<script src="../web/flap/rocks.js"></script>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+const grad = g.createLinearGradient(0, 0, 0, c.height);
+grad.addColorStop(0, '#050816'); grad.addColorStop(1, '#1a1440');
+g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
+// Close-up: 18 rocks at 2.5 px per game unit (about a phone's resolution, zoomed)
+for (let i = 0; i < 18; i++) {
+  const r = Rocks.make(2.5, 40);
+  g.drawImage(r.canvas, 20 + (i % 6) * 195, 10 + Math.floor(i / 6) * 205, 190, 190);
+}
+// Game size: a column of rocks (radius 16-38 units) beside the ship, 2 px per unit
+const S = 2, x0 = 300;
+let y = 660;
+const ship = new Image();
+ship.onload = () => {
+  g.drawImage(ship, 120, 700, 60 * S, 60 * S * ship.height / ship.width);
+  document.title = 'done';
+};
+ship.src = '../web/flap/player.png';
+for (let x = x0; x < 1180; x += 140) {
+  for (let yy = 640; yy < 900;) {
+    const rr = 16 + Math.random() * 22, rock = Rocks.make(S, 40);
+    const d = 2.2 * rr * S;
+    g.save(); g.translate(x, yy + rr * S); g.rotate(Math.random() * 6.3);
+    g.drawImage(rock.canvas, -d / 2, -d / 2, d, d); g.restore();
+    yy += rr * S * 1.7;
+  }
+}
+</script></body></html>
