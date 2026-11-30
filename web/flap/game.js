@@ -1,7 +1,8 @@
 'use strict';
 // Asteroid Flight: tap to fly through gaps in columns of asteroids.
-// World units: the visible area is always at least 340 wide and 640 tall; wider or taller
-// screens see more of the world instead of getting black bars.
+// World units: the play area is 340-400 wide and at least 640 tall, so it plays the same everywhere.
+// Taller phones see a taller world; on wider screens the play area is an upright column in the
+// middle, with the starfield continuing on both sides.
 (() => {
   const $ = (id) => document.getElementById(id);
   const canvas = $('canvas');
@@ -16,6 +17,7 @@
     gap0: 190, gapMin: 148, gapPerPoint: 1.2,
     spacing: 280, groundH: 44, edge: 60, maxShift: 230,
     bobFrom: 12, bobAmp: 26,
+    maxAspect: 0.625, // play area is at most 400 x 640: an upright column on wide screens
   };
   const STEP = 1 / 120; // fixed physics step: same feel on 60, 120 and 144 Hz screens
   const ROCK_BASE_R = 40;
@@ -35,7 +37,8 @@
   };
 
   // ---------- State ----------
-  let W = 640, H = 640, groundY = 596, scale = 1, dpr = 1;
+  let W = 400, H = 640, groundY = 596, scale = 1, dpr = 1;
+  let fullW = 400, offX = 0; // whole screen width in world units; device-pixel offset of the play area
   let state = 'menu'; // menu | play | dead | over | paused
   let clock = 0, deadAt = 0, overAt = 0, distance = 0, shake = 0;
   let score = 0, best = Number(store.get('best')) || 0;
@@ -67,9 +70,13 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     canvas.width = Math.round(cw * dpr);
     canvas.height = Math.round(ch * dpr);
-    if (cw / ch >= 340 / 640) { H = 640; W = 640 * cw / ch; } else { W = 340; H = 340 * ch / cw; }
+    const aspect = cw / ch;
+    if (aspect < 340 / 640) { W = 340; H = 340 / aspect; } // tall phones: a taller world
+    else { H = 640; W = Math.min(640 * aspect, 640 * T.maxAspect); }
     groundY = H - T.groundH;
     scale = canvas.height / H;
+    fullW = canvas.width / scale;
+    offX = (canvas.width - W * scale) / 2; // 0 when the play area fills the screen
     player.x = playerX();
     makeStars();
     makeRockSprites();
@@ -82,11 +89,11 @@
 
   function makeStars() {
     stars = [];
-    const count = Math.round(W * H / 2600);
+    const count = Math.round(fullW * H / 2600);
     for (let i = 0; i < count; i++) {
       const layer = i % 3;
       stars.push({
-        x: Math.random() * W, y: Math.random() * groundY, layer,
+        x: Math.random() * fullW, y: Math.random() * H, layer,
         size: [0.9, 1.4, 2.1][layer], alpha: [0.45, 0.7, 0.95][layer], tw: Math.random() * 6,
       });
     }
@@ -271,15 +278,31 @@
     const sx = shake ? rand(-shake, shake) * scale : 0, sy = shake ? rand(-shake, shake) * scale : 0;
     ctx.setTransform(scale, 0, 0, scale, sx, sy);
 
-    // Stars, three parallax layers
+    // Stars, three parallax layers, across the whole screen
     ctx.fillStyle = '#fff';
     for (const s of stars) {
       const f = [0.08, 0.18, 0.35][s.layer];
-      const x = ((s.x - distance * f) % W + W) % W;
+      const x = ((s.x - distance * f) % fullW + fullW) % fullW;
       ctx.globalAlpha = s.alpha * (0.75 + 0.25 * Math.sin(clock * 2 + s.tw));
       ctx.fillRect(x, s.y, s.size, s.size);
     }
     ctx.globalAlpha = 1;
+
+    // Wide screens: dim the starfield beside the play area, and keep the game inside it.
+    const playW = W * scale;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (offX > 1) {
+      ctx.fillStyle = 'rgba(2, 4, 14, .55)';
+      ctx.fillRect(0, 0, offX, canvas.height);
+      ctx.fillRect(offX + playW, 0, canvas.width - offX - playW, canvas.height);
+      ctx.fillStyle = 'rgba(120, 150, 255, .25)';
+      ctx.fillRect(offX - dpr, 0, dpr, canvas.height);
+      ctx.fillRect(offX + playW, 0, dpr, canvas.height);
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(offX, 0, playW, canvas.height);
+    ctx.clip();
 
     // Asteroid columns
     for (const col of columns) {
@@ -287,12 +310,12 @@
       for (const rock of col.rocks) {
         const img = rockSprites[rock.sprite].canvas;
         const k = rock.r / ROCK_BASE_R, c = Math.cos(rock.rot) * k * scale, s = Math.sin(rock.rot) * k * scale;
-        ctx.setTransform(c, s, -s, c, (col.x + rock.dx) * scale + sx, (rock.dy + bobY) * scale + sy);
+        ctx.setTransform(c, s, -s, c, (col.x + rock.dx) * scale + offX + sx, (rock.dy + bobY) * scale + sy);
         const half = ROCK_BASE_R * 1.1;
         ctx.drawImage(img, -half, -half, half * 2, half * 2);
       }
     }
-    ctx.setTransform(scale, 0, 0, scale, sx, sy);
+    ctx.setTransform(scale, 0, 0, scale, offX + sx, sy);
 
     drawGround();
 
@@ -304,6 +327,7 @@
     ctx.globalAlpha = 1;
 
     if (!(state === 'over' || (state === 'dead' && clock - deadAt > 0.15))) drawPlayer();
+    ctx.restore();
   }
 
   function drawGround() {
@@ -341,7 +365,7 @@
     } else {
       drawPlaceholderPlayer();
     }
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.setTransform(scale, 0, 0, scale, offX, 0);
   }
 
   // A little round space bird in a helmet, used until real artwork is added.

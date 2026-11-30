@@ -48,6 +48,10 @@
   .stats div { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
   .new { color: var(--accent) !important; }
   .hidden { display: none !important; }
+  .rotateHint { display: none; color: var(--accent) !important; }
+  @media (orientation: landscape) and (pointer: coarse) and (max-height: 540px) {
+    .rotateHint { display: block; }
+  }
 </style>
 </head>
 <body>
@@ -61,6 +65,7 @@
   <div id="menu" class="panel">
     <h1>Asteroid <span>Flight</span></h1>
     <p>Tap, click or press <b>Space</b> to fly.<br>Slip through the gaps in the asteroid field.</p>
+    <p class="rotateHint">Best played with your phone upright.</p>
     <p id="menuBest"></p>
     <button>Start</button>
   </div>
