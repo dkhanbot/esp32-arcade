@@ -19,6 +19,14 @@
   .game b { display: block; font-size: 1.05rem; }
   .game small { color: var(--muted); }
   .game:hover { border-color: var(--accent2); }
+  .entry { display: grid; gap: 6px; }
+  .entry .acts { display: flex; gap: 8px; justify-content: flex-end; }
+  .mini {
+    min-height: 34px; padding: 6px 12px; font-size: .85rem; border-radius: 10px;
+    background: #2a3770; color: var(--text);
+  }
+  .mini.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  .badge { font-size: .75rem; font-weight: 600; color: var(--accent2); margin-left: 6px; }
   .own { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
   .own label {
     margin: 0; padding: 12px 16px; border-radius: 12px; background: #2a3770; color: var(--text);
@@ -66,12 +74,15 @@
 
   <div id="library"></div>
 
-  <div class="sys"><h2>Your own games</h2></div>
-  <p class="muted">Have a game file on this device? Load it here. It stays on your device.</p>
+  <div class="sys"><h2>Add your own games</h2></div>
+  <p class="muted">Have a game file (.nes, .a26, .bin or .zip)? Load it to play. It's remembered on
+    this device under its system above. Tap <b>Add to board</b> on it to share it with everyone who
+    joins this arcade.</p>
   <div class="own">
-    <label>Load NES game<input type="file" data-system="nes" accept=".nes,.zip"></label>
-    <label>Load Atari game<input type="file" data-system="atari2600" accept=".a26,.bin,.zip"></label>
+    <label>Load NES game<input type="file" data-system="nes"></label>
+    <label>Load Atari game<input type="file" data-system="atari2600"></label>
   </div>
+  <p class="muted" id="boardSpace"></p>
 
   <details>
     <summary>Credits and licenses</summary>
@@ -113,24 +124,124 @@ const GAMES = [
 ];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const EXTS = { nes: ['nes', 'zip'], atari2600: ['a26', 'bin', 'zip'] };
+
+// File names on the board are limited to [A-Za-z0-9._-]; the firmware rejects anything else.
+function toFileName(original, system) {
+  const m = original.match(/^(.*?)(?:\.([A-Za-z0-9]+))?$/);
+  const ext = (m[2] || '').toLowerCase();
+  if (!EXTS[system].includes(ext)) return null;
+  const base = m[1].replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[_.-]+|[_.-]+$/g, '').slice(0, 50) || 'game';
+  return `${base}.${ext}`;
+}
+const prettyName = (file) => file.replace(/\.[^.]+$/, '').replace(/_+/g, ' ');
+
+// Games loaded on this device are kept in the browser's IndexedDB (as ArrayBuffers, which Safari
+// stores more reliably than Blobs). Private browsing or the sign-in window may not keep them.
+const deviceDB = (() => {
+  let opening = null;
+  const open = () => opening || (opening = new Promise((resolve, reject) => {
+    const r = indexedDB.open('pocket-arcade', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('games', { keyPath: 'id' });
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  }));
+  const run = async (mode, fn) => {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const t = db.transaction('games', mode);
+      const req = fn(t.objectStore('games'));
+      t.oncomplete = () => resolve(req.result);
+      t.onerror = () => reject(t.error);
+    });
+  };
+  return {
+    all: () => run('readonly', (st) => st.getAll()),
+    put: (g) => run('readwrite', (st) => st.put(g)),
+    remove: (id) => run('readwrite', (st) => st.delete(id)),
+  };
+})();
+
+let board = null; // {games, total, used, maxBytes}, or null when not on the arcade board
+let device = [];
+let entries = [];
+
+async function refresh() {
+  [board, device] = await Promise.all([
+    fetch('/api/games', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    window.indexedDB ? deviceDB.all().catch(() => []) : [],
+  ]);
+  renderLibrary();
+}
 
 function renderLibrary() {
+  entries = [];
   let html = '';
   for (const [sys, label] of Object.entries(SYSTEMS)) {
-    const list = GAMES.filter((g) => g.system === sys);
-    if (!list.length) continue;
-    html += `<div class="sys"><h2>${label}</h2></div><div class="games">` + list.map((g) =>
-      `<button class="game" data-i="${GAMES.indexOf(g)}"><b>${esc(g.name)}</b><small>${esc(g.about)}</small></button>`
-    ).join('') + '</div>';
+    const list = GAMES.filter((g) => g.system === sys).map((g) => ({ kind: 'starter', system: sys, name: g.name, about: g.about, url: g.file }));
+    const onBoard = new Set();
+    for (const b of (board ? board.games : []).filter((b) => b.system === sys)) {
+      onBoard.add(b.file);
+      list.push({ kind: 'board', system: sys, file: b.file, name: prettyName(b.file), about: `Added to this arcade · ${kb(b.size)}`,
+        url: `/user-games/${sys}/${encodeURIComponent(b.file)}` });
+    }
+    for (const d of device.filter((d) => d.system === sys && !onBoard.has(d.fileName))) {
+      list.push({ kind: 'device', system: sys, file: d.fileName, name: d.name, about: `Saved on this device only · ${kb(d.size)}`, rec: d });
+    }
+    html += `<div class="sys"><h2>${label}</h2></div><div class="games">` + list.map((e) => {
+      const i = entries.push(e) - 1;
+      const badge = e.kind === 'board' ? '<span class="badge">ON BOARD</span>' : e.kind === 'device' ? '<span class="badge">ON THIS DEVICE</span>' : '';
+      let acts = '';
+      if (e.kind === 'device') {
+        acts = (board ? `<button class="mini" data-act="upload" data-i="${i}">Add to board</button>` : '') +
+          `<button class="mini danger" data-act="forget" data-i="${i}">Remove</button>`;
+      } else if (e.kind === 'board') {
+        acts = `<button class="mini danger" data-act="unboard" data-i="${i}">Remove from board</button>`;
+      }
+      return `<div class="entry"><button class="game" data-act="play" data-i="${i}"><b>${esc(e.name)}${badge}</b><small>${esc(e.about)}</small></button>` +
+        (acts ? `<div class="acts">${acts}</div>` : '') + '</div>';
+    }).join('') + '</div>';
   }
   document.getElementById('library').innerHTML = html;
-  document.querySelectorAll('.game').forEach((b) => b.onclick = () => {
-    const g = GAMES[b.dataset.i];
-    play(g.system, g.file, g.name);
-  });
+  document.getElementById('boardSpace').textContent = board
+    ? `Space for added games on this arcade: ${kb(Math.max(0, board.total - board.used))} free of ${kb(board.total)}.` : '';
   document.getElementById('credits').innerHTML = GAMES.map((g) =>
     `<li><b>${esc(g.name)}</b> by ${esc(g.author)}, ${esc(g.license)}: <a href="${g.source}">source</a></li>`).join('');
 }
+
+document.getElementById('library').onclick = async (ev) => {
+  const btn = ev.target.closest('[data-act]');
+  if (!btn) return;
+  const e = entries[btn.dataset.i];
+  const act = btn.dataset.act;
+  if (act === 'play') {
+    if (e.kind === 'device') play(e.system, new File([e.rec.data], e.file), e.name);
+    else play(e.system, e.url, e.name);
+  } else if (act === 'forget') {
+    if (!confirm(`Remove "${e.name}" from this device?`)) return;
+    await deviceDB.remove(e.rec.id).catch(() => {});
+    refresh();
+  } else if (act === 'unboard') {
+    if (!confirm(`Remove "${e.name}" from this arcade for everyone?`)) return;
+    await fetch(`/api/games/delete?system=${e.system}&file=${encodeURIComponent(e.file)}`, { method: 'POST' }).catch(() => {});
+    refresh();
+  } else if (act === 'upload') {
+    if (board && e.rec.size > board.maxBytes) { alert(`That game is too big for the board (limit ${kb(board.maxBytes)}).`); return; }
+    btn.disabled = true;
+    btn.textContent = 'Adding…';
+    try {
+      const r = await fetch(`/api/games/upload?system=${e.system}&file=${encodeURIComponent(e.file)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: e.rec.data,
+      });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error);
+    } catch (err) {
+      alert(`Couldn't add it to the board: ${err.message || 'connection problem'}`);
+    }
+    refresh();
+  }
+};
 
 // On-screen controls. Input numbers are RetroArch's: 0=B 8=A 2=Select 3=Start, 4-7=D-pad.
 const PADS = {
@@ -169,6 +280,7 @@ function holdBothAB() {
 
 function play(system, game, name) {
   document.body.classList.add('playing');
+  history.pushState({ playing: true }, ''); // so the phone's Back (button or swipe) returns to the list
   Object.assign(window, {
     EJS_player: '#ejs',
     EJS_core: system,
@@ -191,15 +303,30 @@ function play(system, game, name) {
   document.body.appendChild(s);
 }
 
-document.querySelectorAll('.own input').forEach((input) => input.onchange = () => {
+document.querySelectorAll('.own input').forEach((input) => input.onchange = async () => {
   const file = input.files[0];
-  if (file) play(input.dataset.system, file, file.name.replace(/\.[^.]+$/, ''));
+  input.value = '';
+  if (!file) return;
+  const system = input.dataset.system;
+  const fileName = toFileName(file.name, system);
+  if (!fileName) {
+    alert(`That isn't a supported ${SYSTEMS[system]} game file. Use ${EXTS[system].map((x) => '.' + x).join(', ')}.`);
+    return;
+  }
+  const data = await file.arrayBuffer();
+  const rec = { id: `${system}/${fileName}`, system, fileName, name: prettyName(fileName), size: data.byteLength, added: Date.now(), data };
+  if (window.indexedDB) await deviceDB.put(rec).catch(() => {}); // remembered for next time, if the browser allows
+  play(system, new File([data], fileName), rec.name);
 });
 
 // EmulatorJS can only start once per page, so going back reloads the picker.
 document.getElementById('backBtn').onclick = () => { location.href = location.pathname; };
+window.addEventListener('popstate', () => {
+  if (document.body.classList.contains('playing')) location.href = location.pathname;
+});
 
 renderLibrary();
+refresh();
 
 // Direct links: ?play=N opens starter game N (autostart=1 skips the Start tap, for testing).
 const params = new URLSearchParams(location.search);

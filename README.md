@@ -12,7 +12,9 @@ iPhone, Android, Windows and Mac browsers, with no app and no internet needed.
 4. Pick a game:
    - **Asteroid Flight**: tap, click or press Space to fly through the gaps.
    - **Retro Console**: NES and Atari 2600 games with on-screen controls. A few free games are
-     included; **Load NES game** / **Load Atari game** plays a game file from your own device.
+     included; **Load NES game** / **Load Atari game** plays a game file from your own device and
+     remembers it there. **Add to board** shares it with everyone on that arcade (about 2.7 MB of
+     space; firmware updates don't erase it).
      Turn your phone sideways for the biggest controls. On a keyboard: arrows, Z = A, X = B / Fire,
      Enter = Start, V = Select. Bluetooth controllers work too.
 

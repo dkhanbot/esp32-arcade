@@ -5,6 +5,7 @@
 #include "nvs_flash.h"
 
 #include "dns_server.h"
+#include "user_games.h"
 #include "web_server.h"
 #include "wifi_mgr.h"
 
@@ -44,6 +45,7 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
     mount_web_files();
+    user_games_mount();
     wifi_mgr_start();
     web_server_start();
 

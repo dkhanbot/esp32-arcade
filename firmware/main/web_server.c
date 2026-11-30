@@ -8,6 +8,7 @@
 #include "cJSON.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
+#include "user_games.h"
 #include "wifi_mgr.h"
 
 static const char *TAG = "web";
@@ -73,7 +74,7 @@ static bool is_foreign_host(httpd_req_t *req)
 }
 
 /* `file` is what's on flash; `path` is the name the browser asked for (no .gz). */
-static esp_err_t send_file(httpd_req_t *req, const char *file, const char *path, bool gzipped)
+esp_err_t web_send_file(httpd_req_t *req, const char *file, const char *path, bool gzipped)
 {
     FILE *f = fopen(file, "rb");
     if (!f) {
@@ -131,7 +132,7 @@ static esp_err_t file_get_handler(httpd_req_t *req)
     snprintf(gz, sizeof(gz), "%s.gz", path);
     struct stat st;
     if (stat(gz, &st) == 0) {
-        return send_file(req, gz, path, true);
+        return web_send_file(req, gz, path, true);
     }
     if (stat(path, &st) == 0) {
         if (S_ISDIR(st.st_mode)) {
@@ -139,14 +140,14 @@ static esp_err_t file_get_handler(httpd_req_t *req)
             snprintf(loc, sizeof(loc), "%s/", uri);
             return redirect(req, loc);
         }
-        return send_file(req, path, path, false);
+        return web_send_file(req, path, path, false);
     }
     // A real 404 (not a redirect) so scripts like EmulatorJS can tell a file is missing.
     ESP_LOGD(TAG, "404 %s", uri);
     return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not found");
 }
 
-static esp_err_t send_json(httpd_req_t *req, cJSON *json)
+esp_err_t web_send_json(httpd_req_t *req, cJSON *json)
 {
     char *text = cJSON_PrintUnformatted(json);
     cJSON_Delete(json);
@@ -167,17 +168,17 @@ static esp_err_t send_ok(httpd_req_t *req, bool ok, const char *error)
     if (error) {
         cJSON_AddStringToObject(j, "error", error);
     }
-    return send_json(req, j);
+    return web_send_json(req, j);
 }
 
 static esp_err_t status_handler(httpd_req_t *req)
 {
-    return send_json(req, wifi_mgr_status_json());
+    return web_send_json(req, wifi_mgr_status_json());
 }
 
 static esp_err_t scan_handler(httpd_req_t *req)
 {
-    return send_json(req, wifi_mgr_scan_json());
+    return web_send_json(req, wifi_mgr_scan_json());
 }
 
 /* Reads a small JSON request body. Returns NULL (and replies) if it's missing or too big. */
@@ -249,6 +250,7 @@ void web_server_start(void)
     config.max_open_sockets = 13; // LWIP_MAX_SOCKETS (16) minus 3 used internally
     config.lru_purge_enable = true;
     config.stack_size = 8192;
+    config.max_uri_handlers = 16;
 
     httpd_handle_t server = NULL;
     if (httpd_start(&server, &config) != ESP_OK) {
@@ -263,8 +265,10 @@ void web_server_start(void)
         {.uri = "/api/hotspot", .method = HTTP_POST, .handler = set_hotspot_handler},
         {.uri = "/*", .method = HTTP_GET, .handler = file_get_handler}, // must be last
     };
-    for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
+    for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]) - 1; i++) {
         httpd_register_uri_handler(server, &routes[i]);
     }
+    user_games_register(server);
+    httpd_register_uri_handler(server, &routes[sizeof(routes) / sizeof(routes[0]) - 1]); // "/*" last
     ESP_LOGI(TAG, "Web server running");
 }
