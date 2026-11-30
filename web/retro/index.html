@@ -319,6 +319,22 @@ document.querySelectorAll('.own input').forEach((input) => input.onchange = asyn
   play(system, new File([data], fileName), rec.name);
 });
 
+// Phones follow every tap with fake mouse events. EmulatorJS opens its menu bar when the mouse
+// moves near the bottom of the screen, so a thumb landing between the on-screen controls kept
+// popping the menu up. Drop those fake events for a moment after any touch; the ☰ button and the
+// menu's own buttons still work, and real mice are unaffected.
+let lastTouch = -1e9;
+const touched = () => { lastTouch = performance.now(); };
+document.addEventListener('touchstart', touched, { capture: true, passive: true });
+document.addEventListener('touchend', touched, { capture: true, passive: true });
+for (const type of ['mousemove', 'mouseover', 'click']) {
+  document.getElementById('game').addEventListener(type, (e) => {
+    if (performance.now() - lastTouch > 1000) return;
+    if (type === 'click' && !e.target.closest('.ejs_canvas_parent, .ejs_virtualGamepad_parent')) return;
+    e.stopPropagation();
+  }, true);
+}
+
 // EmulatorJS can only start once per page, so going back reloads the picker.
 document.getElementById('backBtn').onclick = () => { location.href = location.pathname; };
 window.addEventListener('popstate', () => {
