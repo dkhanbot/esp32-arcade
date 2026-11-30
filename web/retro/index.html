@@ -34,7 +34,14 @@
   body.playing { padding: 0; overflow: hidden; overscroll-behavior: none; }
   body.playing main { display: none; }
   body.playing #player { display: block; }
-  #game { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  /* #game stays clear of the notch and home bar; EmulatorJS gets #ejs inside it. (Applying the
+     margins to EmulatorJS's own element doesn't work: its 100% width/height override them and push
+     the right-hand buttons off-screen on notched iPhones.) */
+  #game {
+    position: absolute;
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #ejs { position: absolute; inset: 0; }
   #backBtn {
     position: absolute; z-index: 10; top: calc(env(safe-area-inset-top) + 8px); left: calc(env(safe-area-inset-left) + 8px);
     min-height: 36px; padding: 6px 12px; font-size: .9rem; border-radius: 10px;
@@ -77,7 +84,7 @@
 </main>
 
 <div id="player">
-  <div id="game"></div>
+  <div id="game"><div id="ejs"></div></div>
   <button id="backBtn">← Games</button>
 </div>
 
@@ -163,7 +170,7 @@ function holdBothAB() {
 function play(system, game, name) {
   document.body.classList.add('playing');
   Object.assign(window, {
-    EJS_player: '#game',
+    EJS_player: '#ejs',
     EJS_core: system,
     EJS_gameUrl: game,            // a path on the board, or a File picked from this device
     EJS_gameName: name,
