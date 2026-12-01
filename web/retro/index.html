@@ -158,6 +158,7 @@ const deviceDB = (() => {
   };
   return {
     all: () => run('readonly', (st) => st.getAll()),
+    get: (id) => run('readonly', (st) => st.get(id)),
     put: (g) => run('readwrite', (st) => st.put(g)),
     remove: (id) => run('readwrite', (st) => st.delete(id)),
   };
@@ -315,8 +316,12 @@ document.querySelectorAll('.own input').forEach((input) => input.onchange = asyn
   }
   const data = await file.arrayBuffer();
   const rec = { id: `${system}/${fileName}`, system, fileName, name: prettyName(fileName), size: data.byteLength, added: Date.now(), data };
-  if (window.indexedDB) await deviceDB.put(rec).catch(() => {}); // remembered for next time, if the browser allows
-  play(system, new File([data], fileName), rec.name);
+  const saved = window.indexedDB ? await deviceDB.put(rec).then(() => true, () => false) : false;
+  // Start it exactly like tapping it in the list: on a fresh page, from the saved copy. Starting
+  // straight after the iPhone's file picker closes could leave the emulator stuck until you went
+  // back and opened the game again. (If the browser can't save it, play it directly.)
+  if (saved) location.href = `${location.pathname}?mine=${encodeURIComponent(rec.id)}`;
+  else play(system, new File([data], fileName), rec.name);
 });
 
 // Phones follow every tap with fake mouse events. EmulatorJS opens its menu bar when the mouse
@@ -350,6 +355,12 @@ if (params.has('play') && GAMES[params.get('play')]) {
   const g = GAMES[params.get('play')];
   if (params.get('autostart') === '1') window.EJS_startOnLoaded = true;
   play(g.system, g.file, g.name);
+}
+// ?mine=<id> opens a game saved on this device (used right after "Load ... game").
+if (params.has('mine') && window.indexedDB) {
+  deviceDB.get(params.get('mine')).then((r) => {
+    if (r) play(r.system, new File([r.data], r.fileName), r.name);
+  }).catch(() => {});
 }
 </script>
 </body>
