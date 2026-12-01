@@ -1,51 +1,99 @@
 # Pocket Arcade
 
-A Seeed XIAO ESP32-S3 that runs its own Wi-Fi hotspot and serves browser games. It works on
-iPhone, Android, Windows and Mac browsers, with no app and no internet needed.
+A tiny game console that makes its own Wi-Fi. Plug it in, join its network, and play in the web
+browser on your phone, tablet or computer: iPhone, Android, Windows or Mac. No app to install, and
+no internet needed.
 
-## For players
+## Get playing
 
-1. Plug the board into any USB power (a phone charger or a laptop).
-2. On your phone or computer, join the Wi-Fi network named **Pocket Arcade** (or the name on your sticker).
-3. The arcade page should open by itself. If it doesn't, open **http://192.168.4.1** in your
-   browser. If it opened in a small sign-in window, use Safari or Chrome instead for full screen.
-4. Pick a game:
-   - **Asteroid Flight**: tap, click or press Space to fly through the gaps.
-   - **Retro Console**: NES and Atari 2600 games with on-screen controls. A few free games are
-     included; **Load NES game** / **Load Atari game** plays a game file from your own device and
-     remembers it there. **Add to board** shares it with everyone on that arcade (about 2.7 MB of
-     space; firmware updates don't erase it).
-     Turn your phone sideways for the biggest controls. On a keyboard: arrows, Z = A, X = B / Fire,
-     Enter = Start, V = Select. Bluetooth controllers work too.
+1. **Plug it in.** Any USB-C power works: a phone charger, a laptop or a power bank.
+2. **Join its Wi-Fi.** Point your phone's camera at the **left** code on the sticker (*1 · Join
+   Wi-Fi*) and tap the prompt. Or join the network named on your sticker (for example
+   *Dana's Arcade*) in your Wi-Fi settings. There's no password.
+3. **Open the arcade.** A sign-in page may pop up by itself, showing the arcade. For full-screen play,
+   close it and open **http://192.168.4.1** in Safari or Chrome instead.
 
-**Optional:** under **Wi-Fi settings** you can connect the board to your home Wi-Fi. It's then
-also reachable from any device on that network at `http://arcade-xxxx.local`. The hotspot stays on.
+> **If your phone says the network has no internet:** that's expected. The arcade *is* the whole
+> network. If it asks whether to stay connected, choose to stay connected (the wording depends on
+> your phone). On Android, if http://192.168.4.1 still won't load, turn off mobile data while you
+> play.
+
+## The games
+
+### Asteroid Flight
+
+Fly your rocket through the gaps in the asteroid field. **Tap** (or click, or press **Space**) to
+thrust up. Best played with your phone upright. **P** pauses and **M** mutes on a keyboard.
+
+### Retro Console
+
+Classic NES and Atari 2600 games, with free games already included.
+
+1. Pick a game, then tap **Start Game**.
+2. **Turn your phone sideways** for the biggest on-screen controls. NES games get a D-pad, **A**,
+   **B**, an **A+B** button for pressing both at once, plus Select and Start. Atari games get a
+   joystick, **FIRE**, Select and Reset.
+3. The **☰** button (top right) opens the menu: save and load your progress, volume, restart and
+   more.
+4. **← Games** (or your phone's Back) returns to the game list.
+
+On a keyboard: arrow keys to move, **Z** = A, **X** = B or Fire, **Enter** = Start/Reset,
+**V** = Select. Bluetooth game controllers paired with your phone or computer work too.
+
+Not every Atari game uses the Reset switch. Some start with FIRE instead.
+
+## Add your own games
+
+Have an NES (`.nes`) or Atari (`.a26` / `.bin`) game file? Only use games you own or that are free to
+share.
+
+- **Load NES game / Load Atari game** plays it straight away and remembers it **on that device**, so
+  it's in the list next time. It isn't sent anywhere.
+- **Add to board** copies it onto the arcade so it shows up for **everyone** who joins it. There's
+  room for about 2.7 MB of games (dozens of NES or hundreds of Atari games), up to 1 MB each.
+- **Remove** takes a game off your device. **Remove from board** takes it off the arcade for everyone.
+
+## Wi-Fi settings
+
+Open **Wi-Fi settings** at the bottom of the arcade's home page to:
+
+- **Rename the hotspot.** Everyone on it is disconnected and needs to join the new name.
+- **Join your home Wi-Fi** (optional). The arcade then also works from any device on your home
+  network, at the address shown on that page (like `http://arcade-1a2b.local`). Its own hotspot stays
+  on either way.
+
+## Something not working?
+
+| Problem | Try this |
+|---|---|
+| The page won't open | Make sure you're on the arcade's Wi-Fi, type `http://` (not `https://`), and on Android turn off mobile data. |
+| No sound | Turn off your phone's silent switch, and tap the game once. |
+| A game seems stuck | ☰ menu → **Restart**, or **← Games** and open it again. |
+| The arcade stopped responding | Unplug it, wait two seconds, plug it back in. Your saved and added games stay. |
+
+---
 
 ## For developers
 
 ```
-web/                 the games (plain HTML/JS, no build step)
-  flap/              Asteroid Flight (put custom player art in web/flap/player.png)
-  retro/             Retro Console: game picker + EmulatorJS player
-    ejs/             EmulatorJS 4.2.3 files, generated by tools/fetch_emulatorjs.sh
-    games/           bundled free games (listed with licenses in retro/index.html)
-firmware/            ESP-IDF 5.5 project: hotspot + home Wi-Fi, captive portal, file server
+web/                   the games (plain HTML/JS, no build step)
+  flap/                Asteroid Flight (player art in flap/player.png, asteroids drawn by rocks.js)
+  retro/               Retro Console: game picker + EmulatorJS player
+    ejs/               EmulatorJS 4.2.3 files, generated by tools/fetch_emulatorjs.sh
+    games/             bundled free games (listed with licenses in retro/index.html)
+  setup.html           Wi-Fi settings page
+firmware/              ESP-IDF 5.5 project for the Seeed XIAO ESP32-S3: hotspot + optional home
+                       Wi-Fi, captive portal, file server, added-games storage
 tools/
-  pack_web.py        gzips web/ into the flash image during the firmware build
+  flash_board.py       flash + personalize one board (hotspot name) and make its sticker
+  make_sticker.py      round 50 mm sticker: Wi-Fi join QR + instructions QR
+  pack_web.py          gzips web/ into the flash image during the firmware build
   fetch_emulatorjs.sh  rebuilds web/retro/ejs from the pinned npm packages (NES + Atari 2600 cores)
-  rock_preview.html  preview of the procedural asteroids
+  rock_preview.html    preview of the procedural asteroids
 ```
 
-To add a system later, add its core name to `CORES` in `tools/fetch_emulatorjs.sh`, rerun it, and
-add a section to `web/retro/index.html`. Each core is about 1 MB; the board has about 3.4 MB free.
-
-### Licenses
-
-The emulator is [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL-3.0) with the libretro
-FCEUmm and Stella 2014 cores (GPL-2.0); see `web/retro/ejs/SOURCE.txt`. Bundled games: Thwaite and
-Concentration Room (GPL-3.0) and robotfindskitten (Zlib) by Damian Yerrick, Berta and Butterflies by
-vandalton (MIT), Firefly by retroromrunner (public domain). Source links are on the Retro Console
-page under "Credits and licenses".
+Flash layout (8 MB): firmware 1.25 MB, web files 4 MB (`www`, about 2.5 MB used, rewritten by every
+flash) and added games 2.7 MB (`games`, kept across normal flashes).
 
 Play the games on your computer without the board:
 
@@ -53,14 +101,33 @@ Play the games on your computer without the board:
 cd web && python3 -m http.server 8000      # then open http://localhost:8000
 ```
 
-Build and flash (the web files are flashed too):
+Build and flash:
 
 ```
 . ~/esp/esp-idf/export.sh
-cd firmware
-idf.py build
-idf.py -p /dev/cu.usbmodem* flash monitor
+cd firmware && idf.py build && idf.py -p /dev/cu.usbmodem* flash
 ```
 
-Default hotspot name, password (open by default) and client limit are under
-`idf.py menuconfig` → **Arcade**.
+Personalize a board for someone (sets its hotspot name, wipes its settings and added games, makes
+`stickers/<name>.svg` and `.png`):
+
+```
+python3 -m venv tools/.venv && tools/.venv/bin/pip install segno pillow   # once, for stickers
+. ~/esp/esp-idf/export.sh
+python tools/flash_board.py "Dana's Arcade"
+```
+
+After flashing, leave the USB port alone for a few seconds. Opening it while the XIAO restarts can
+leave it stuck until it's unplugged.
+
+To add another console later, add its core to `CORES` in `tools/fetch_emulatorjs.sh`, rerun it, and
+add a section to `web/retro/index.html`. Each core is about 1 MB; the web area has about 1.5 MB free.
+
+### Licenses
+
+The emulator is [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL-3.0) with the libretro
+FCEUmm and Stella 2014 cores (GPL-2.0); see `web/retro/ejs/SOURCE.txt`. Bundled games: Thwaite and
+Concentration Room (GPL-3.0) and robotfindskitten (Zlib) by Damian Yerrick, Berta and Butterflies by
+vandalton (MIT), and Firefly by retroromrunner (public domain). Source links are on the Retro Console
+page under "Credits and licenses". The captive-portal DNS server comes from ESP-IDF's examples
+(public domain / CC0).

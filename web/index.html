@@ -9,7 +9,7 @@
 </head>
 <body>
 <main>
-  <h1>Pocket <span>Arcade</span></h1>
+  <h1 id="title">Pocket <span>Arcade</span></h1>
   <p class="muted">Pick a game. Works on phones, tablets and computers.</p>
 
   <nav class="tiles">
@@ -29,5 +29,15 @@
     <p><a href="/setup.html">Wi-Fi settings</a></p>
   </footer>
 </main>
+<script>
+// A personalised board (hotspot renamed, e.g. "Dana's Arcade") shows its own name here.
+fetch('/api/status').then((r) => r.json()).then((s) => {
+  if (!s.hotspot || s.hotspot === s.hotspotDefault) return;
+  const esc = (t) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const m = s.hotspot.match(/^(.*\S)\s+(\S+)$/);  // colour the last word, like "Pocket Arcade"
+  document.getElementById('title').innerHTML = m ? `${esc(m[1])} <span>${esc(m[2])}</span>` : esc(s.hotspot);
+  document.title = s.hotspot;
+}).catch(() => {});
+</script>
 </body>
 </html>
