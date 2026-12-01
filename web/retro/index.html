@@ -324,6 +324,35 @@ document.querySelectorAll('.own input').forEach((input) => input.onchange = asyn
   else play(system, new File([data], fileName), rec.name);
 });
 
+// iPhone Safari only lets sound start from a tap, and EmulatorJS holds the game still until its
+// sound is running. The emulator creates its sound a moment *after* "Start Game" is tapped, too
+// late to count, so on iPhones a game could sit frozen. Unlock one AudioContext during the tap
+// itself and hand that same, already-running one to the emulator; also resume any context that is
+// still suspended on every tap while playing.
+(() => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const contexts = [];
+  let shared = null;
+  function UnlockedAudioContext(...args) {
+    if (shared && shared.state !== 'closed' && !args.length) return shared;
+    const c = new AC(...args);
+    contexts.push(c);
+    return c;
+  }
+  UnlockedAudioContext.prototype = AC.prototype;
+  window.AudioContext = UnlockedAudioContext;
+  if (window.webkitAudioContext) window.webkitAudioContext = UnlockedAudioContext;
+  const unlock = () => {
+    if (!document.body.classList.contains('playing')) return;
+    if (!shared) {
+      try { shared = new AC(); contexts.push(shared); } catch { return; }
+    }
+    for (const c of contexts) if (c.state === 'suspended' || c.state === 'interrupted') c.resume().catch(() => {});
+  };
+  for (const type of ['touchend', 'click', 'keydown']) document.addEventListener(type, unlock, true);
+})();
+
 // Phones follow every tap with fake mouse events. EmulatorJS opens its menu bar when the mouse
 // moves near the bottom of the screen, so a thumb landing between the on-screen controls kept
 // popping the menu up. Drop those fake events for a moment after any touch; the ☰ button and the
