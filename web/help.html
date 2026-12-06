@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to Play</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  ul, ol { padding-left: 1.3em; margin: 8px 0; }
+  li { margin: 4px 0; }
+  kbd {
+    font: inherit; font-size: .85em; padding: 1px 6px; border-radius: 6px;
+    background: #0c1330; border: 1px solid #2a3770;
+  }
+  dt { font-weight: 600; margin-top: 10px; }
+  dd { margin: 2px 0 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>How to <span>Play</span></h1>
+  <p class="muted">This arcade makes its own Wi-Fi. No app and no internet needed.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">Getting in</h2>
+    <ol>
+      <li><b>Plug it in.</b> Any USB-C power works: a phone charger, a laptop or a power bank.</li>
+      <li><b>Join its Wi-Fi.</b> Scan the code on the lid with your phone's camera, or pick the
+        arcade's name in your Wi-Fi settings. There's no password.</li>
+      <li><b>Open the arcade.</b> A sign-in window may pop up by itself. For full-screen play, close it
+        and open <b>http://192.168.4.1</b> in Safari or Chrome.</li>
+    </ol>
+    <p class="muted">If your phone says the network has no internet, that's expected: choose to stay
+      connected. On Android, if the page still won't open, turn off mobile data while you play.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Asteroid Flight</h2>
+    <p>Fly your rocket through the gaps in the asteroid field. <b>Tap</b> (or click, or press
+      <kbd>Space</kbd>) to thrust up. Best with your phone upright. On a keyboard, <kbd>P</kbd> pauses
+      and <kbd>M</kbd> mutes.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Retro Console</h2>
+    <ol>
+      <li>Pick a game, then tap <b>Start Game</b>.</li>
+      <li><b>Turn your phone sideways</b> for the biggest controls. NES games get a D-pad, <b>A</b>,
+        <b>B</b>, <b>A+B</b> (both at once), Select and Start. Atari games get a joystick,
+        <b>FIRE</b>, Select and Reset. Some Atari games start with FIRE instead of Reset.</li>
+      <li>The <b>☰</b> button (top right) opens the menu: save and load your progress, volume,
+        restart and more.</li>
+      <li><b>← Games</b> (or your phone's Back) returns to the game list.</li>
+    </ol>
+    <p class="muted">Keyboard: arrows move, <kbd>Z</kbd> = A, <kbd>X</kbd> = B or Fire,
+      <kbd>Enter</kbd> = Start/Reset, <kbd>V</kbd> = Select. Bluetooth game controllers work too.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Add your own games</h2>
+    <p>Have an NES (<code>.nes</code>) or Atari (<code>.a26</code> / <code>.bin</code>) game file? Only
+      use games you own or that are free to share.</p>
+    <ul>
+      <li><b>Load NES game / Load Atari game</b> plays it right away and remembers it <b>on your
+        device</b> only.</li>
+      <li><b>Add to board</b> puts it on the arcade for <b>everyone</b> who joins. There's room for
+        about 2.7 MB of games, up to 1 MB each.</li>
+      <li><b>Remove</b> takes a game off your device; <b>Remove from board</b> takes it off the arcade
+        for everyone.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Something not working?</h2>
+    <dl>
+      <dt>The page won't open</dt>
+      <dd>Make sure you're on the arcade's Wi-Fi and type <b>http://</b> (not https://). On Android,
+        turn off mobile data.</dd>
+      <dt>No sound</dt>
+      <dd>Turn off your phone's silent switch, then tap the game once.</dd>
+      <dt>A game seems stuck</dt>
+      <dd>☰ menu → <b>Restart</b>, or <b>← Games</b> and open it again.</dd>
+      <dt>The arcade stopped responding</dt>
+      <dd>Unplug it, wait two seconds and plug it back in. Saved and added games stay.</dd>
+    </dl>
+  </div>
+
+  <p class="muted"><a href="/setup.html">Wi-Fi settings</a> can rename the hotspot or join your home
+    Wi-Fi too.</p>
+  <p><a href="/">← Back to the arcade</a></p>
+</main>
+</body>
+</html>
