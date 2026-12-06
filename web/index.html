@@ -41,7 +41,11 @@
 </main>
 <script>
 // Phones' sign-in pop-ups land on /?popup (see wifi_mgr.c): explain how to get to full screen.
-if (/[?&]popup\b/.test(location.search)) {
+// A real browser opening some other site lands there too, so also check that this is a sign-in
+// window: iPhone/Mac ones leave "Safari/" out of the user agent, Android's say "; wv)".
+const ua = navigator.userAgent;
+const signInWindow = !/Safari\/|Firefox\//.test(ua) || /; wv\)/.test(ua);
+if (/[?&]popup\b/.test(location.search) && signInWindow) {
   document.getElementById('popup').hidden = false;
   document.getElementById('hint').hidden = true;
 }
