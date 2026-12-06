@@ -1,6 +1,5 @@
 #pragma once
 #include <stdbool.h>
-#include <stdint.h>
 #include "esp_err.h"
 #include "cJSON.h"
 
@@ -26,10 +25,5 @@ cJSON *wifi_mgr_scan_json(void);
 /* True if `host` (from an HTTP Host header, port stripped) names this board. */
 bool wifi_mgr_is_own_host(const char *host);
 
-/* "http://192.168.4.1/", the hotspot's own address. */
+/* "http://192.168.4.1/": where other sites typed into a browser get redirected. */
 const char *wifi_mgr_portal_url(void);
-
-/* Sign-in pop-up bookkeeping, by client IPv4 address (network byte order). A phone counts as
- * signed in once its pop-up has shown the "Connected" page; leaving the hotspot clears that. */
-void wifi_mgr_mark_signed_in(uint32_t ip);
-bool wifi_mgr_is_signed_in(uint32_t ip);

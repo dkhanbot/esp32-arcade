@@ -10,7 +10,7 @@ no internet needed.
 2. **Join its Wi-Fi.** Point your phone's camera at the code on the lid (or *1 · Join Wi-Fi* on
    the card) and tap the prompt. Or join the network named on the lid (for example
    *Dana's Arcade*) in your Wi-Fi settings. There's no password.
-3. **Open the arcade.** Open **http://192.168.4.1** in Safari or Chrome, or scan *2 · Open arcade* on
+3. **Open the arcade.** Open **http://192.168.4.1** in Safari or Chrome, or scan *2 · Launch games* on
    the card. **How to play** on the arcade's home page has these instructions too.
 
 While you're on the arcade's Wi-Fi, other apps and websites won't work: switch back to your usual

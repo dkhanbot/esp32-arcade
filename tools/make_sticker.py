@@ -2,7 +2,7 @@
 """Make a board's two labels for a Niimbot B1 label printer (300 dpi, black only):
 
   stickers/<name>_card.png  fills a whole label, for the card in the gift box: the board's name,
-                            "1 · Join Wi-Fi" and "2 · Open arcade" (http://192.168.4.1) codes, a tip.
+                            "1 · Join Wi-Fi" and "2 · Launch games" (http://192.168.4.1) codes.
   stickers/<name>_lid.png   a round sticker for the pill-box lid: the name and the Wi-Fi code only.
                             Cut it out with a circle punch (default size: 1 inch). The thin ring just
                             outside the cut line is a guide: a centred punch cuts it away completely.
@@ -83,11 +83,12 @@ def card(name, w, h, notes):
     g = ImageDraw.Draw(img)
     g.fontmode = '1'  # no grey edges: small letters keep their i-dots on a black-only printer
     text(g, at(25, 4.6), name, 3.4 * k, 46 * k)
-    for cx, payload, label in ((13, wifi_payload(name), '1 · Join Wi-Fi'), (37, ARCADE_URL, '2 · Open arcade')):
+    for cx, payload, label, hint in ((13, wifi_payload(name), '1 · Join Wi-Fi', 'Scan, then tap Join'),
+                                     (37, ARCADE_URL, '2 · Launch games', 'Scan after step 1')):
         x, top = at(cx, 6.8)
         qr(g, payload, x, top, 14.8 * k, notes)
-        text(g, at(cx, 24.6), label, 2.3 * k, 22 * k)
-    text(g, at(25, 28.0), 'Then open 192.168.4.1 in your browser.', 1.75 * k, 46 * k)
+        text(g, at(cx, 24.4), label, 2.3 * k, 23 * k)
+        text(g, at(cx, 27.5), hint, 1.8 * k, 23 * k)
     return img
 
 
