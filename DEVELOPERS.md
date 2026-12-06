@@ -10,7 +10,7 @@ web/                   the games (plain HTML/JS, no build step)
     games/             bundled free games (listed with licenses in retro/index.html)
   setup.html           Wi-Fi settings page
 firmware/              ESP-IDF 5.5 project for the Seeed XIAO ESP32-S3: hotspot + optional home
-                       Wi-Fi, captive portal, file server, added-games storage
+                       Wi-Fi, internet-check answers, file server, added-games storage
 tools/
   flash_board.py       flash + personalize one board (hotspot name) and make its labels
   make_sticker.py      Niimbot B1 labels: gift-box card (Wi-Fi + open-arcade QRs), round lid sticker

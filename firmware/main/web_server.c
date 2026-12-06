@@ -107,10 +107,39 @@ esp_err_t web_send_file(httpd_req_t *req, const char *file, const char *path, bo
     return err;
 }
 
+/* Phones and computers check for internet right after joining. Answer those checks the way the real
+ * servers do, so nothing pops up a sign-in window (it hijacked Wi-Fi settings and Safari on iPhone)
+ * and Android doesn't drop the network for having no internet. Returns false for anything else. */
+static bool answer_connectivity_check(httpd_req_t *req, esp_err_t *err)
+{
+    char host[64] = "";
+    httpd_req_get_hdr_value_str(req, "Host", host, sizeof(host));
+    const char *uri = req->uri;
+    if (strstr(uri, "generate_204") || strstr(uri, "gen_204")) {          // Android, Chrome
+        httpd_resp_set_status(req, "204 No Content");
+        *err = httpd_resp_send(req, NULL, 0);
+    } else if (strcasestr(host, "apple")) {                                  // iPhone, iPad, Mac
+        *err = httpd_resp_sendstr(req, "<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>");
+    } else if (strstr(uri, "connecttest.txt")) {                             // Windows
+        *err = httpd_resp_sendstr(req, "Microsoft Connect Test");
+    } else if (strstr(uri, "ncsi.txt")) {                                    // older Windows
+        *err = httpd_resp_sendstr(req, "Microsoft NCSI");
+    } else if (strcasestr(host, "detectportal.firefox.com")) {               // Firefox
+        *err = httpd_resp_sendstr(req, "success\n");
+    } else {
+        return false;
+    }
+    return true;
+}
+
 static esp_err_t file_get_handler(httpd_req_t *req)
 {
     if (is_foreign_host(req)) {
-        return redirect(req, wifi_mgr_popup_url());
+        esp_err_t err;
+        if (answer_connectivity_check(req, &err)) {
+            return err;
+        }
+        return redirect(req, wifi_mgr_portal_url()); // any other site typed in a browser: the arcade
     }
 
     char uri[200];

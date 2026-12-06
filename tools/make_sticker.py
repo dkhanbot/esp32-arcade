@@ -87,7 +87,7 @@ def card(name, w, h, notes):
         x, top = at(cx, 6.8)
         qr(g, payload, x, top, 14.8 * k, notes)
         text(g, at(cx, 24.6), label, 2.3 * k, 22 * k)
-    text(g, at(25, 28.0), 'Asked about internet? Choose to stay connected.', 1.75 * k, 46 * k)
+    text(g, at(25, 28.0), 'Then open 192.168.4.1 in your browser.', 1.75 * k, 46 * k)
     return img
 
 
