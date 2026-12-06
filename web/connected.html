@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Connected</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  main { text-align: center; padding-top: 12vh; }
+  .check {
+    width: 96px; height: 96px; margin: 0 auto 20px; border-radius: 50%;
+    background: var(--ok); color: #062a12; font-size: 60px; line-height: 96px; font-weight: 700;
+  }
+  h1 { font-size: 1.7rem; }
+</style>
+</head>
+<body>
+<main>
+  <div class="check" aria-hidden="true">✓</div>
+  <h1>Connected to <span id="name">the arcade</span></h1>
+  <p class="muted" id="next">Opening the arcade…</p>
+  <p class="muted">While you're on this Wi-Fi, other apps and websites won't work. Switch back to
+    your usual Wi-Fi when you're done playing.</p>
+  <p><a href="/">Open the arcade now</a></p>
+</main>
+<script>
+// Phones' sign-in pop-ups land here after joining (see web_server.c), then go on to the arcade.
+fetch('/api/status').then((r) => r.json()).then((s) => {
+  if (s.hotspot) document.getElementById('name').textContent = s.hotspot;
+}).catch(() => {});
+setTimeout(() => location.replace('/'), 6000);
+</script>
+</body>
+</html>

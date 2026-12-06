@@ -13,6 +13,10 @@ no internet needed.
 3. **Open the arcade.** Open **http://192.168.4.1** in Safari or Chrome, or scan *2 · Open arcade* on
    the card. **How to play** on the arcade's home page has these instructions too.
 
+While you're on the arcade's Wi-Fi, other apps and websites won't work: switch back to your usual
+Wi-Fi when you're done. To keep your internet while playing, put the arcade on your home Wi-Fi (see
+[Wi-Fi settings](#wi-fi-settings)).
+
 > **If your phone says the network has no internet:** that's expected. The arcade *is* the whole
 > network. If it asks whether to stay connected, choose to stay connected (the wording depends on
 > your phone). On Android, if http://192.168.4.1 still won't load, turn off mobile data while you

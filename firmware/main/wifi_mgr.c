@@ -26,6 +26,8 @@ static char s_ap_ssid[33];
 static char s_default_ssid[33];
 static esp_timer_handle_t s_rename_timer;
 static char s_hostname[32];
+#define MAX_SIGNED_IN 10
+static uint32_t s_signed_in[MAX_SIGNED_IN]; // see wifi_mgr_mark_signed_in()
 static char s_ap_ip[16] = "192.168.4.1";
 static char s_portal_url[40];
 static char s_sta_ip[16];
@@ -78,6 +80,15 @@ static void on_wifi_event(void *arg, esp_event_base_t base, int32_t id, void *da
     case WIFI_EVENT_AP_STADISCONNECTED: {
         wifi_event_ap_stadisconnected_t *ev = data;
         ESP_LOGI(TAG, "Device " MACSTR " left the hotspot", MAC2STR(ev->mac));
+        // Next time it joins, its sign-in pop-up should show the "Connected" page again.
+        esp_netif_pair_mac_ip_t pair = {0};
+        memcpy(pair.mac, ev->mac, sizeof(pair.mac));
+        bool found = esp_netif_dhcps_get_clients_by_mac(s_ap_netif, 1, &pair) == ESP_OK && pair.ip.addr;
+        for (int i = 0; i < MAX_SIGNED_IN; i++) {
+            if (!found || s_signed_in[i] == pair.ip.addr) {
+                s_signed_in[i] = 0;
+            }
+        }
         break;
     }
     }
@@ -342,4 +353,29 @@ bool wifi_mgr_is_own_host(const char *host)
 const char *wifi_mgr_portal_url(void)
 {
     return s_portal_url;
+}
+
+void wifi_mgr_mark_signed_in(uint32_t ip)
+{
+    if (!ip || wifi_mgr_is_signed_in(ip)) {
+        return;
+    }
+    for (int i = 0; i < MAX_SIGNED_IN; i++) {
+        if (!s_signed_in[i]) {
+            s_signed_in[i] = ip;
+            ESP_LOGI(TAG, "Device " IPSTR " saw the Connected page", IP2STR((esp_ip4_addr_t *)&ip));
+            return;
+        }
+    }
+    s_signed_in[0] = ip; // full: reuse a slot
+}
+
+bool wifi_mgr_is_signed_in(uint32_t ip)
+{
+    for (int i = 0; ip && i < MAX_SIGNED_IN; i++) {
+        if (s_signed_in[i] == ip) {
+            return true;
+        }
+    }
+    return false;
 }

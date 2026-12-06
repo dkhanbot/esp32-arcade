@@ -8,6 +8,7 @@
 #include "cJSON.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
+#include "lwip/sockets.h"
 #include "user_games.h"
 #include "wifi_mgr.h"
 
@@ -107,9 +108,11 @@ esp_err_t web_send_file(httpd_req_t *req, const char *file, const char *path, bo
     return err;
 }
 
-/* Phones and computers check for internet right after joining. Answer those checks the way the real
- * servers do, so nothing pops up a sign-in window (it hijacked Wi-Fi settings and Safari on iPhone)
- * and Android doesn't drop the network for having no internet. Returns false for anything else. */
+/* Phones and computers check for internet right after joining. Before a phone has seen the
+ * "Connected" page, those checks are redirected to it, which opens the sign-in pop-up as a "you're
+ * on the arcade's Wi-Fi" confirmation. After that, answer them the way the real servers do: the
+ * pop-up's button becomes Done, and the phone stops re-opening the pop-up from Wi-Fi settings and
+ * Safari. Returns false for anything that isn't such a check. */
 static bool answer_connectivity_check(httpd_req_t *req, esp_err_t *err)
 {
     char host[64] = "";
@@ -132,14 +135,44 @@ static bool answer_connectivity_check(httpd_req_t *req, esp_err_t *err)
     return true;
 }
 
+/* The requesting device's IPv4 address (network byte order), or 0. */
+static uint32_t client_ip(httpd_req_t *req)
+{
+    struct sockaddr_storage a;
+    socklen_t n = sizeof(a);
+    if (getpeername(httpd_req_to_sockfd(req), (struct sockaddr *)&a, &n) != 0) {
+        return 0;
+    }
+    if (a.ss_family == AF_INET) {
+        return ((struct sockaddr_in *)&a)->sin_addr.s_addr;
+    }
+    if (a.ss_family == AF_INET6) { // IPv4-mapped address
+        return ((struct sockaddr_in6 *)&a)->sin6_addr.un.u32_addr[3];
+    }
+    return 0;
+}
+
 static esp_err_t file_get_handler(httpd_req_t *req)
 {
     if (is_foreign_host(req)) {
+        if (!wifi_mgr_is_signed_in(client_ip(req))) {
+            char loc[64];
+            snprintf(loc, sizeof(loc), "%sconnected.html", wifi_mgr_portal_url());
+            return redirect(req, loc);
+        }
         esp_err_t err;
         if (answer_connectivity_check(req, &err)) {
             return err;
         }
         return redirect(req, wifi_mgr_portal_url()); // any other site typed in a browser: the arcade
+    }
+    if (strcmp(req->uri, "/connected.html") == 0) {
+        // Only a real page view counts (iOS also fetches it in the background, without "Mozilla/").
+        char ua[16] = "";
+        httpd_req_get_hdr_value_str(req, "User-Agent", ua, sizeof(ua));
+        if (strncmp(ua, "Mozilla/", 8) == 0) {
+            wifi_mgr_mark_signed_in(client_ip(req));
+        }
     }
 
     char uri[200];
