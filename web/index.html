@@ -12,6 +12,16 @@
   <h1 id="title">Pocket <span>Arcade</span></h1>
   <p class="muted">Pick a game. Works on phones, tablets and computers.</p>
 
+  <div class="card" id="popup" hidden>
+    <b>You're in!</b> Games are cramped in this small window. For full screen:
+    <ol>
+      <li>Close this window. If your phone asks, choose <b>Use Without Internet</b> (or
+        <b>Stay connected</b>), so you stay on the arcade.</li>
+      <li>Scan <b>2 · Open arcade</b> on your card, or open <b>http://192.168.4.1</b> in Safari or
+        Chrome.</li>
+    </ol>
+  </div>
+
   <nav class="tiles">
     <a class="tile" href="/flap/">
       <div class="icon"><img src="/flap/player.png" alt="" width="56"></div>
@@ -30,6 +40,11 @@
   </footer>
 </main>
 <script>
+// Phones' sign-in pop-ups land on /?popup (see wifi_mgr.c): explain how to get to full screen.
+if (/[?&]popup\b/.test(location.search)) {
+  document.getElementById('popup').hidden = false;
+  document.getElementById('hint').hidden = true;
+}
 // A personalised board (hotspot renamed, e.g. "Dana's Arcade") shows its own name here.
 fetch('/api/status').then((r) => r.json()).then((s) => {
   if (!s.hotspot || s.hotspot === s.hotspotDefault) return;

@@ -28,6 +28,7 @@ static esp_timer_handle_t s_rename_timer;
 static char s_hostname[32];
 static char s_ap_ip[16] = "192.168.4.1";
 static char s_portal_url[40];
+static char s_popup_url[48];
 static char s_sta_ip[16];
 static volatile bool s_home_configured;
 static volatile bool s_home_connected;
@@ -99,8 +100,8 @@ static void set_dhcp_captive_portal_option(void)
 {
     // DHCP option 114 tells newer phones where the sign-in page is.
     esp_netif_dhcps_stop(s_ap_netif);
-    esp_netif_dhcps_option(s_ap_netif, ESP_NETIF_OP_SET, ESP_NETIF_CAPTIVEPORTAL_URI, s_portal_url,
-                           strlen(s_portal_url));
+    esp_netif_dhcps_option(s_ap_netif, ESP_NETIF_OP_SET, ESP_NETIF_CAPTIVEPORTAL_URI, s_popup_url,
+                           strlen(s_popup_url));
     esp_netif_dhcps_start(s_ap_netif);
 }
 
@@ -193,6 +194,7 @@ void wifi_mgr_start(void)
         snprintf(s_ap_ip, sizeof(s_ap_ip), IPSTR, IP2STR(&ap_ip.ip));
     }
     snprintf(s_portal_url, sizeof(s_portal_url), "http://%s/", s_ap_ip);
+    snprintf(s_popup_url, sizeof(s_popup_url), "%s?popup", s_portal_url);
 
     const esp_timer_create_args_t timer_args = {.callback = retry_timer_cb, .name = "wifi_retry"};
     ESP_ERROR_CHECK(esp_timer_create(&timer_args, &s_retry_timer));
@@ -352,4 +354,9 @@ bool wifi_mgr_is_own_host(const char *host)
 const char *wifi_mgr_portal_url(void)
 {
     return s_portal_url;
+}
+
+const char *wifi_mgr_popup_url(void)
+{
+    return s_popup_url;
 }

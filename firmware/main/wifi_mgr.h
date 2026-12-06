@@ -25,5 +25,8 @@ cJSON *wifi_mgr_scan_json(void);
 /* True if `host` (from an HTTP Host header, port stripped) names this board. */
 bool wifi_mgr_is_own_host(const char *host);
 
-/* "http://192.168.4.1/", used for captive-portal redirects. */
+/* "http://192.168.4.1/", the hotspot's own address. */
 const char *wifi_mgr_portal_url(void);
+
+/* "http://192.168.4.1/?popup": where phones' sign-in pop-ups land, so the page knows it is in one. */
+const char *wifi_mgr_popup_url(void);

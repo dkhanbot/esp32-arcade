@@ -110,7 +110,7 @@ esp_err_t web_send_file(httpd_req_t *req, const char *file, const char *path, bo
 static esp_err_t file_get_handler(httpd_req_t *req)
 {
     if (is_foreign_host(req)) {
-        return redirect(req, wifi_mgr_portal_url());
+        return redirect(req, wifi_mgr_popup_url());
     }
 
     char uri[200];
