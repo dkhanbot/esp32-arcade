@@ -28,7 +28,7 @@
 fetch('/api/status').then((r) => r.json()).then((s) => {
   if (s.hotspot) document.getElementById('name').textContent = s.hotspot;
 }).catch(() => {});
-setTimeout(() => location.replace('/'), 6000);
+setTimeout(() => location.replace('/'), 20000);
 </script>
 </body>
 </html>
