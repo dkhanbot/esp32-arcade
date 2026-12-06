@@ -100,8 +100,8 @@ static void set_dhcp_captive_portal_option(void)
 {
     // DHCP option 114 tells newer phones where the sign-in page is.
     esp_netif_dhcps_stop(s_ap_netif);
-    esp_netif_dhcps_option(s_ap_netif, ESP_NETIF_OP_SET, ESP_NETIF_CAPTIVEPORTAL_URI, s_popup_url,
-                           strlen(s_popup_url));
+    esp_netif_dhcps_option(s_ap_netif, ESP_NETIF_OP_SET, ESP_NETIF_CAPTIVEPORTAL_URI, s_portal_url,
+                           strlen(s_portal_url));
     esp_netif_dhcps_start(s_ap_netif);
 }
 
