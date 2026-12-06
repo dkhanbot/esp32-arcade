@@ -19,7 +19,7 @@
 <body>
 <main>
   <h1>How to <span>Play</span></h1>
-  <p class="muted">While you're on the arcade's Wi-Fi, other apps and websites won't work. Switch back
+  <p class="muted" id="offline">While you're on the arcade's Wi-Fi, other apps and websites won't work. Switch back
     to your usual Wi-Fi when you're done playing.</p>
 
   <div class="card">
@@ -74,5 +74,13 @@
     Wi-Fi too.</p>
   <p><a href="/">← Back to the arcade</a></p>
 </main>
+<script>
+// The no-internet note only applies on the arcade's own hotspot, not when reached via home Wi-Fi.
+fetch('/api/status').then((r) => r.json()).then((s) => {
+  if (s.hotspotUrl && new URL(s.hotspotUrl).hostname !== location.hostname) {
+    document.getElementById('offline').hidden = true;
+  }
+}).catch(() => {});
+</script>
 </body>
 </html>

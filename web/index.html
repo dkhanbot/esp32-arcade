@@ -39,13 +39,17 @@
   </nav>
 
   <footer class="muted">
-    <p>On the arcade's own Wi-Fi this device has no internet. To keep it, put the arcade on your home
+    <p id="offline">On the arcade's own Wi-Fi this device has no internet. To keep it, put the arcade on your home
       Wi-Fi in <b style="white-space:nowrap">Wi-Fi settings</b>.</p>
   </footer>
 </main>
 <script>
 // A personalised board (hotspot renamed, e.g. "Dana's Arcade") shows its own name here.
 fetch('/api/status').then((r) => r.json()).then((s) => {
+  // The no-internet note only applies on the arcade's own hotspot, not when reached via home Wi-Fi.
+  if (s.hotspotUrl && new URL(s.hotspotUrl).hostname !== location.hostname) {
+    document.getElementById('offline').hidden = true;
+  }
   if (!s.hotspot || s.hotspot === s.hotspotDefault) return;
   const esc = (t) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const m = s.hotspot.match(/^(.*\S)\s+(\S+)$/);  // colour the last word, like "Pocket Arcade"
