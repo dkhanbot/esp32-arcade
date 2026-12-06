@@ -12,8 +12,8 @@ web/                   the games (plain HTML/JS, no build step)
 firmware/              ESP-IDF 5.5 project for the Seeed XIAO ESP32-S3: hotspot + optional home
                        Wi-Fi, captive portal, file server, added-games storage
 tools/
-  flash_board.py       flash + personalize one board (hotspot name) and make its sticker
-  make_sticker.py      round 50 mm sticker: Wi-Fi join QR + instructions QR
+  flash_board.py       flash + personalize one board (hotspot name) and make its labels
+  make_sticker.py      Niimbot B1 labels: gift-box card (Wi-Fi + open-arcade QRs), round lid sticker
   pack_web.py          gzips web/ into the flash image during the firmware build
   fetch_emulatorjs.sh  rebuilds web/retro/ejs from the pinned npm packages (NES + Atari 2600 cores)
   rock_preview.html    preview of the procedural asteroids
@@ -36,7 +36,7 @@ cd firmware && idf.py build && idf.py -p /dev/cu.usbmodem* flash
 ```
 
 Personalize a board for someone (sets its hotspot name, wipes its settings and added games, makes
-`stickers/<name>.svg` and `.png`):
+`stickers/<name>_card.png` and `_lid.png`; print them at 100% in the Niimbot app):
 
 ```
 python3 -m venv tools/.venv && tools/.venv/bin/pip install segno pillow   # once, for stickers

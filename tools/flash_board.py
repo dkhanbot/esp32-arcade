@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash a Pocket Arcade board and personalise it in one go, then make its sticker.
+"""Flash a Pocket Arcade board and personalise it in one go, then make its labels.
 
     . ~/esp/esp-idf/export.sh
     python tools/flash_board.py "Dana's Arcade"            # hotspot name for this board
@@ -10,7 +10,7 @@ What it does:
   2. writes the hotspot name into the board's settings (NVS) partition,
   3. flashes firmware + web files + settings in one pass and, unless --keep, wipes the
      "added games" area so the board starts clean,
-  4. makes the board's sticker in stickers/ (needs the tools venv; see make_sticker.py).
+  4. makes the board's card and lid labels in stickers/ (needs the tools venv; see make_sticker.py).
 After flashing it leaves the USB port alone: poking the XIAO's port right after a reset can
 leave it stuck until it's unplugged.
 """
