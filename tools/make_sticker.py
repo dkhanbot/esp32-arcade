@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Make a board's two labels for a Niimbot B1 label printer (300 dpi, black only):
+"""Make a board's labels for a Niimbot B1 label printer (300 dpi, black only):
 
-  stickers/<name>_card.png  fills a whole label, for the card in the gift box: the board's name,
-                            "1 · Join Wi-Fi" and "2 · Launch games" (http://192.168.4.1) codes.
-  stickers/<name>_lid.png   a round sticker for the pill-box lid: the name and the Wi-Fi code only.
-                            Cut it out with a circle punch (default size: 1 inch). The thin ring just
-                            outside the cut line is a guide: a centred punch cuts it away completely.
+  stickers/<name>_card.png    fills a whole label, for the card in the gift box: the board's name,
+                              "1 · Join Wi-Fi" and "2 · Launch games" (http://192.168.4.1) codes.
+  stickers/<name>_top.png     round sticker for the top of the pill box: name and code 1 (join Wi-Fi).
+  stickers/<name>_bottom.png  round sticker for the bottom: name and code 2 (open the arcade).
+
+Cut the round ones out with a circle punch (default size: 1 inch). The thin ring just outside the
+cut line is a guide: a centred punch cuts it away completely.
 
 Print at 100% in the Niimbot app (no "scale to fit"). Every QR square is a whole number of printer
 dots, so the codes print sharp.
@@ -92,8 +94,8 @@ def card(name, w, h, notes):
     return img
 
 
-def lid(name, w, h, d, notes):
-    """Round lid sticker of diameter d mm, centred on the label, laid out for 25.4 mm and scaled."""
+def round_sticker(name, w, h, d, step, payload, caption, notes):
+    """Round sticker of diameter d mm, centred on the label, laid out for 25.4 mm and scaled."""
     k = d / 25.4
     ox, oy = (w - d) / 2, (h - d) / 2
     at = lambda x, y: (dots(ox + x * k), dots(oy + y * k))
@@ -104,21 +106,25 @@ def lid(name, w, h, d, notes):
     g.ellipse([cx - r, cy - r, cx + r, cy + r], outline=0, width=2)
     text(g, at(12.7, 4.9), name, 2.3 * k, 16 * k)
     x, top = at(12.7, 6.8)
-    qr(g, wifi_payload(name), x, top, 12.7 * k, notes)
-    text(g, at(12.7, 22.0), 'Scan to join Wi-Fi', 2.0 * k, 17.5 * k)
+    qr(g, payload, x, top, 12.7 * k, notes)
+    # Big step number in the spare room left of the code; the caption stays short, clear of the cut.
+    g.text(at(3.1, 13.15), step, font=font(dots(5.6 * k)), fill=0, anchor='mm')
+    text(g, at(12.7, 22.0), caption, 2.0 * k, 16 * k)
     return img
 
 
 def make(name, label, lid_mm, out_dir):
     w, h = label
     if lid_mm + 1.6 > min(w, h):
-        raise SystemExit(f'A {lid_mm} mm lid sticker plus its guide ring does not fit a {w}x{h} mm label.')
+        raise SystemExit(f'A {lid_mm} mm round sticker plus its guide ring does not fit a {w}x{h} mm label.')
     os.makedirs(out_dir, exist_ok=True)
     safe = re.sub(r'[^A-Za-z0-9]+', '_', name).strip('_') or 'arcade'
     paths = []
-    for kind in ('card', 'lid'):
+    rounds = {'top': ('1', wifi_payload(name), 'Scan to join Wi-Fi'),
+              'bottom': ('2', ARCADE_URL, 'Scan to join game')}
+    for kind in ('card', 'top', 'bottom'):
         notes = []
-        img =card(name, w, h, notes) if kind == 'card' else lid(name, w, h, lid_mm, notes)
+        img = card(name, w, h, notes) if kind == 'card' else round_sticker(name, w, h, lid_mm, *rounds[kind], notes)
         path = os.path.join(out_dir, f'{safe}_{kind}.png')
         img.point(lambda v: 255 if v >= 128 else 0).convert('1').save(path, dpi=(DPI, DPI))  # pure black/white
         print(f'{kind}: {path}\n  ' + '\n  '.join(notes))
@@ -131,7 +137,7 @@ if __name__ == '__main__':
     ap.add_argument('name', help='the board\'s hotspot name, e.g. "Dana\'s Arcade"')
     ap.add_argument('--label', default='50x30', help='label size in mm, width x height (default 50x30)')
     ap.add_argument('--lid-mm', type=float, default=25.4,
-                    help='lid sticker diameter = your circle punch (default 25.4, a 1 inch punch)')
+                    help='round sticker diameter = your circle punch (default 25.4, a 1 inch punch)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'stickers'))
     a = ap.parse_args()
     lw, lh = (float(v) for v in a.label.lower().split('x'))
