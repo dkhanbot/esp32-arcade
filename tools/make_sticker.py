@@ -129,8 +129,8 @@ def make(name, label, lid_mm, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     safe = re.sub(r'[^A-Za-z0-9]+', '_', name).strip('_') or 'arcade'
     paths = []
-    rounds = {'top': ('1', wifi_payload(name), 'Scan to join Wi-Fi', 'Flip me for code 2'),
-              'bottom': ('2', ARCADE_URL, 'Scan to join game', 'After code 1')}
+    rounds = {'top': ('1', wifi_payload(name), 'Scan to join Wi-Fi', 'Flip for step 2'),
+              'bottom': ('2', ARCADE_URL, 'Scan to join game', 'After step 1')}
     for kind in ('card', 'top', 'bottom'):
         notes = []
         img = card(name, w, h, notes) if kind == 'card' else round_sticker(name, w, h, lid_mm, *rounds[kind], notes)
