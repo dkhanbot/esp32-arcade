@@ -184,7 +184,7 @@ def make(name, label, lid_mm, out_dir, fit=None):
               'bottom': ('2', ARCADE_URL, 'Scan to join game', 'After step 1')}
     steps = {'step1': ('1', wifi_payload(name), ['Join', 'Wi-Fi'],
                        'Point your phone camera at the code, then tap Join.', f'Wi-Fi: {name}'),
-             'step2': ('2', ARCADE_URL, ['Play', 'games'],
+             'step2': ('2', ARCADE_URL, ['Play', 'Games'],
                        'Once joined, scan this code to open the arcade.', 'Or open 192.168.4.1')}
     for kind in ('card', 'step1', 'step2', 'top', 'bottom'):
         notes = []
