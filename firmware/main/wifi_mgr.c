@@ -12,6 +12,7 @@
 #include "esp_wifi.h"
 #include "lwip/inet.h"
 #include "mdns.h"
+#include <ctype.h>
 #include "nvs.h"
 
 static const char *TAG = "wifi";
@@ -128,6 +129,46 @@ static void load_ap_name(const uint8_t *mac)
     }
 }
 
+/* The .local name: the hotspot name made web-safe ("Dkhan's Arcade" -> dkhans-arcade), or
+   arcade-xxxx (from the chip ID) while the board still has its default name. */
+static void make_hostname(void)
+{
+    uint8_t mac[6];
+    esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
+    char out[sizeof(s_hostname)];
+    size_t n = 0;
+    bool dash = false;
+    if (strcmp(s_ap_ssid, s_default_ssid) != 0) {
+        for (const unsigned char *p = (const unsigned char *)s_ap_ssid; *p && n < sizeof(out) - 1; p++) {
+            if (*p == '\'') {
+                continue; // Dkhan's -> dkhans
+            }
+            if (p[0] == 0xE2 && p[1] == 0x80 && p[2] == 0x99) {
+                p += 2; // the curly apostrophe iPhones type
+                continue;
+            }
+            if (isalnum(*p) && *p < 0x80) {
+                if (dash && n) {
+                    out[n++] = '-';
+                    if (n == sizeof(out) - 1) {
+                        break;
+                    }
+                }
+                out[n++] = tolower(*p);
+                dash = false;
+            } else {
+                dash = true; // spaces, punctuation, emoji: one dash between words
+            }
+        }
+    }
+    out[n] = '\0';
+    if (n) {
+        strlcpy(s_hostname, out, sizeof(s_hostname));
+    } else {
+        snprintf(s_hostname, sizeof(s_hostname), "arcade-%02x%02x", mac[4], mac[5]);
+    }
+}
+
 static void apply_ap_name(void *arg)
 {
     wifi_config_t ap = {0};
@@ -137,7 +178,10 @@ static void apply_ap_name(void *arg)
     memcpy(ap.ap.ssid, s_ap_ssid, ap.ap.ssid_len);
     esp_wifi_set_config(WIFI_IF_AP, &ap);
     mdns_instance_name_set(s_ap_ssid);
-    ESP_LOGI(TAG, "Hotspot renamed to \"%s\"", s_ap_ssid);
+    make_hostname();
+    esp_netif_set_hostname(s_sta_netif, s_hostname); // router's device list: from the next join
+    mdns_hostname_set(s_hostname);
+    ESP_LOGI(TAG, "Hotspot renamed to \"%s\", home Wi-Fi name %s.local", s_ap_ssid, s_hostname);
 }
 
 esp_err_t wifi_mgr_set_hotspot_name(const char *name)
@@ -176,7 +220,7 @@ void wifi_mgr_start(void)
     uint8_t mac[6];
     esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
     load_ap_name(mac);
-    snprintf(s_hostname, sizeof(s_hostname), "arcade-%02x%02x", mac[4], mac[5]);
+    make_hostname();
     esp_netif_set_hostname(s_sta_netif, s_hostname);
 
     esp_netif_ip_info_t ap_ip;
