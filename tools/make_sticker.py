@@ -94,12 +94,16 @@ def card(name, w, h, notes):
     return img
 
 
-def round_sticker(name, w, h, d, step, payload, caption, hint, notes):
+def round_sticker(name, w, h, d, step, payload, caption, hint, notes, fit=None):
     """Round sticker of diameter d mm, centred on the label, laid out for 25.4 mm and scaled.
     A label exactly d mm across is taken to be a pre-cut round label: no punch guide ring, and
-    everything kept 1 mm in from the edge, since the printer can place it slightly off-centre."""
+    everything kept 1 mm in from the edge, since the printer can place it slightly off-centre.
+    fit: the flat area it sticks to, if smaller than the sticker (a 38 mm punch on a 35 mm lid): the
+    printing stays 1 mm inside it, and the plain rim beyond folds over the edge or is trimmed off."""
     pre_cut = d >= min(w, h)
     k = (d - 2 if pre_cut else d) / 25.4
+    if fit and fit < d:
+        k = min(k, (fit - 2) / 25.4)
     ox, oy = (w - 25.4 * k) / 2, (h - 25.4 * k) / 2
     at = lambda x, y: (dots(ox + x * k), dots(oy + y * k))
     img = Image.new('L', (dots(w), dots(h)), 255)
@@ -108,7 +112,7 @@ def round_sticker(name, w, h, d, step, payload, caption, hint, notes):
     if not pre_cut:
         cx, cy, r = dots(w / 2), dots(h / 2), dots(d / 2 + 0.6)  # guide ring 0.6 mm outside the cut
         g.ellipse([cx - r, cy - r, cx + r, cy + r], outline=0, width=2)
-    hint = hint if d >= 30 else ''  # below 30 mm, the room is better spent on a bigger code
+    hint = hint if 25.4 * k >= 30 - 2 else ''  # below about 30 mm, the room is better spent on a bigger code
     # With a hint line under the caption, the code shrinks a little to make room.
     box, top, cap_y = (11.8, 6.6, 20.9) if hint else (12.7, 6.8, 22.0)
     text(g, at(12.7, 4.9), name, 2.3 * k, 16 * k)
@@ -122,7 +126,7 @@ def round_sticker(name, w, h, d, step, payload, caption, hint, notes):
     return img
 
 
-def make(name, label, lid_mm, out_dir):
+def make(name, label, lid_mm, out_dir, fit=None):
     w, h = label
     if lid_mm != min(w, h) and lid_mm + 1.6 > min(w, h):
         raise SystemExit(f'A {lid_mm} mm round sticker plus its guide ring does not fit a {w}x{h} mm label.')
@@ -133,7 +137,7 @@ def make(name, label, lid_mm, out_dir):
               'bottom': ('2', ARCADE_URL, 'Scan to join game', 'After step 1')}
     for kind in ('card', 'top', 'bottom'):
         notes = []
-        img = card(name, w, h, notes) if kind == 'card' else round_sticker(name, w, h, lid_mm, *rounds[kind], notes)
+        img = card(name, w, h, notes) if kind == 'card' else round_sticker(name, w, h, lid_mm, *rounds[kind], notes, fit)
         path = os.path.join(out_dir, f'{safe}_{kind}.png')
         img.point(lambda v: 255 if v >= 128 else 0).convert('1').save(path, dpi=(DPI, DPI))  # pure black/white
         print(f'{kind}: {path}\n  ' + '\n  '.join(notes))
@@ -147,7 +151,9 @@ if __name__ == '__main__':
     ap.add_argument('--label', default='50x30', help='label size in mm, width x height (default 50x30)')
     ap.add_argument('--lid-mm', type=float, default=25.4,
                     help='round sticker diameter = your circle punch (default 25.4, a 1 inch punch)')
+    ap.add_argument('--fit-mm', type=float,
+                    help="flat area the sticker goes on, if smaller than the sticker: printing stays inside it")
     ap.add_argument('--out', default=os.path.join(ROOT, 'stickers'))
     a = ap.parse_args()
     lw, lh = (float(v) for v in a.label.lower().split('x'))
-    make(a.name, (lw, lh), a.lid_mm, a.out)
+    make(a.name, (lw, lh), a.lid_mm, a.out, a.fit_mm)
