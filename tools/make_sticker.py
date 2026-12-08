@@ -3,6 +3,8 @@
 
   stickers/<name>_card.png    fills a whole label, for the card in the gift box: the board's name,
                               "1 · Join Wi-Fi" and "2 · Launch games" (http://192.168.4.1) codes.
+  stickers/<name>_step1.png   one step per 50 x 30 label, e.g. for the bottom of the gift box: a big
+  stickers/<name>_step2.png   code on the left, the step and instructions on the right.
   stickers/<name>_top.png     round sticker for the top of the pill box: name and code 1 (join Wi-Fi).
   stickers/<name>_bottom.png  round sticker for the bottom: name and code 2 (open the arcade).
 
@@ -40,11 +42,11 @@ def wifi_payload(ssid):
     return f'WIFI:T:nopass;S:{esc};;'
 
 
-def font(size_px):
+def font(size_px, bold=True):
     for f in FONT_FILES:
         if os.path.exists(f):
             try:
-                return ImageFont.truetype(f, size_px, index=1 if f.endswith('.ttc') else 0)  # bold face
+                return ImageFont.truetype(f, size_px, index=int(bold) if f.endswith('.ttc') else 0)
             except OSError:
                 return ImageFont.truetype(f, size_px)
     return ImageFont.load_default()
@@ -94,6 +96,51 @@ def card(name, w, h, notes):
     return img
 
 
+def wrap(g, s, f, max_w):
+    """Split s into lines no wider than max_w dots."""
+    lines, line = [], ''
+    for word in s.split():
+        test = f'{line} {word}'.strip()
+        if line and g.textlength(test, font=f) > max_w:
+            lines.append(line)
+            line = word
+        else:
+            line = test
+    return lines + [line] if line else lines
+
+
+def step_label(name, w, h, step, payload, title, body, foot, notes):
+    """One step per 50 x 30 label: a big code on the left, the step and instructions on the right.
+    Laid out for 50 x 30 mm and scaled to fit other sizes."""
+    k = min(w / 50, h / 30)
+    ox, oy = (w - 50 * k) / 2, (h - 30 * k) / 2
+    at = lambda x, y: (dots(ox + x * k), dots(oy + y * k))
+    img = Image.new('L', (dots(w), dots(h)), 255)
+    g = ImageDraw.Draw(img)
+    g.fontmode = '1'  # no grey edges: small letters keep their i-dots on a black-only printer
+    x, top = at(14.5, 2.5)
+    qr(g, payload, x, top, 25 * k, notes)
+    col, col_w = 29.5, 18.5  # text column, mm
+    num = font(dots(9 * k))
+    g.text(at(col, 2.2), step, font=num, fill=0, anchor='lt')
+    tx = col + g.textlength(step, font=num) / dots(k) + 1.2
+    tf = font(dots(3.2 * k))
+    for i, t in enumerate(title):
+        g.text(at(tx, 5.6 + i * 4.0), t, font=tf, fill=0, anchor='ls')
+    bf = font(dots(2.0 * k), bold=False)
+    y = 15.2
+    for line in wrap(g, body, bf, dots(col_w * k)):
+        g.text(at(col, y), line, font=bf, fill=0, anchor='ls')
+        y += 2.6
+    ff = font(dots(1.8 * k))
+    for line in wrap(g, foot, ff, dots(col_w * k)):
+        g.text(at(col, max(y + 0.6, 0)), line, font=ff, fill=0, anchor='ls')
+        y += 2.4
+    if y > 29.2:
+        notes.append(f'WARNING: step {step} text runs off the bottom of the label; shorten it')
+    return img
+
+
 def round_sticker(name, w, h, d, step, payload, caption, hint, notes, fit=None):
     """Round sticker of diameter d mm, centred on the label, laid out for 25.4 mm and scaled.
     A label exactly d mm across is taken to be a pre-cut round label: no punch guide ring, and
@@ -135,9 +182,18 @@ def make(name, label, lid_mm, out_dir, fit=None):
     paths = []
     rounds = {'top': ('1', wifi_payload(name), 'Scan to join Wi-Fi', 'Flip for step 2'),
               'bottom': ('2', ARCADE_URL, 'Scan to join game', 'After step 1')}
-    for kind in ('card', 'top', 'bottom'):
+    steps = {'step1': ('1', wifi_payload(name), ['Join', 'Wi-Fi'],
+                       'Point your phone camera at the code, then tap Join.', f'Wi-Fi: {name}'),
+             'step2': ('2', ARCADE_URL, ['Play', 'games'],
+                       'Once joined, scan this code to open the arcade.', 'Or open 192.168.4.1')}
+    for kind in ('card', 'step1', 'step2', 'top', 'bottom'):
         notes = []
-        img = card(name, w, h, notes) if kind == 'card' else round_sticker(name, w, h, lid_mm, *rounds[kind], notes, fit)
+        if kind == 'card':
+            img = card(name, w, h, notes)
+        elif kind in steps:
+            img = step_label(name, w, h, *steps[kind], notes)
+        else:
+            img = round_sticker(name, w, h, lid_mm, *rounds[kind], notes, fit)
         path = os.path.join(out_dir, f'{safe}_{kind}.png')
         img.point(lambda v: 255 if v >= 128 else 0).convert('1').save(path, dpi=(DPI, DPI))  # pure black/white
         print(f'{kind}: {path}\n  ' + '\n  '.join(notes))
