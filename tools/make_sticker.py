@@ -94,34 +94,43 @@ def card(name, w, h, notes):
     return img
 
 
-def round_sticker(name, w, h, d, step, payload, caption, notes):
-    """Round sticker of diameter d mm, centred on the label, laid out for 25.4 mm and scaled."""
-    k = d / 25.4
-    ox, oy = (w - d) / 2, (h - d) / 2
+def round_sticker(name, w, h, d, step, payload, caption, hint, notes):
+    """Round sticker of diameter d mm, centred on the label, laid out for 25.4 mm and scaled.
+    A label exactly d mm across is taken to be a pre-cut round label: no punch guide ring, and
+    everything kept 1 mm in from the edge, since the printer can place it slightly off-centre."""
+    pre_cut = d >= min(w, h)
+    k = (d - 2 if pre_cut else d) / 25.4
+    ox, oy = (w - 25.4 * k) / 2, (h - 25.4 * k) / 2
     at = lambda x, y: (dots(ox + x * k), dots(oy + y * k))
     img = Image.new('L', (dots(w), dots(h)), 255)
     g = ImageDraw.Draw(img)
     g.fontmode = '1'  # no grey edges: small letters keep their i-dots on a black-only printer
-    cx, cy, r = dots(w / 2), dots(h / 2), dots(d / 2 + 0.6)  # guide ring 0.6 mm outside the cut
-    g.ellipse([cx - r, cy - r, cx + r, cy + r], outline=0, width=2)
+    if not pre_cut:
+        cx, cy, r = dots(w / 2), dots(h / 2), dots(d / 2 + 0.6)  # guide ring 0.6 mm outside the cut
+        g.ellipse([cx - r, cy - r, cx + r, cy + r], outline=0, width=2)
+    hint = hint if d >= 30 else ''  # below 30 mm, the room is better spent on a bigger code
+    # With a hint line under the caption, the code shrinks a little to make room.
+    box, top, cap_y = (11.8, 6.6, 20.9) if hint else (12.7, 6.8, 22.0)
     text(g, at(12.7, 4.9), name, 2.3 * k, 16 * k)
-    x, top = at(12.7, 6.8)
-    qr(g, payload, x, top, 12.7 * k, notes)
+    x, y = at(12.7, top)
+    qr(g, payload, x, y, box * k, notes)
     # Big step number in the spare room left of the code; the caption stays short, clear of the cut.
-    g.text(at(3.1, 13.15), step, font=font(dots(5.6 * k)), fill=0, anchor='mm')
-    text(g, at(12.7, 22.0), caption, 2.0 * k, 16 * k)
+    g.text(at(3.1, top + box / 2), step, font=font(dots(5.6 * k)), fill=0, anchor='mm')
+    text(g, at(12.7, cap_y), caption, 2.0 * k, 16 * k)
+    if hint:
+        text(g, at(12.7, 23.3), hint, 1.6 * k, 13 * k)
     return img
 
 
 def make(name, label, lid_mm, out_dir):
     w, h = label
-    if lid_mm + 1.6 > min(w, h):
+    if lid_mm != min(w, h) and lid_mm + 1.6 > min(w, h):
         raise SystemExit(f'A {lid_mm} mm round sticker plus its guide ring does not fit a {w}x{h} mm label.')
     os.makedirs(out_dir, exist_ok=True)
     safe = re.sub(r'[^A-Za-z0-9]+', '_', name).strip('_') or 'arcade'
     paths = []
-    rounds = {'top': ('1', wifi_payload(name), 'Scan to join Wi-Fi'),
-              'bottom': ('2', ARCADE_URL, 'Scan to join game')}
+    rounds = {'top': ('1', wifi_payload(name), 'Scan to join Wi-Fi', 'Flip me for code 2'),
+              'bottom': ('2', ARCADE_URL, 'Scan to join game', 'After code 1')}
     for kind in ('card', 'top', 'bottom'):
         notes = []
         img = card(name, w, h, notes) if kind == 'card' else round_sticker(name, w, h, lid_mm, *rounds[kind], notes)
