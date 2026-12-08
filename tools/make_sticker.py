@@ -121,10 +121,21 @@ def step_label(name, w, h, step, payload, title, body, foot, notes):
     x, top = at(14.5, 2.5)
     qr(g, payload, x, top, 25 * k, notes)
     col, col_w = 29.5, 18.5  # text column, mm
-    num = font(dots(9 * k))
-    g.text(at(col, 2.2), step, font=num, fill=0, anchor='lt')
-    tx = col + g.textlength(step, font=num) / dots(k) + 1.2
+    # The big digit spans exactly from the top of the title's capitals to its last baseline.
     tf = font(dots(3.2 * k))
+    first, last = at(0, 5.6), at(0, 5.6 + (len(title) - 1) * 4.0)
+    cap_top = first[1] + g.textbbox((0, 0), 'H', font=tf, anchor='ls')[1]
+    span = last[1] - cap_top
+    size = span
+    for _ in range(3):  # cap height isn't exactly proportional at whole-dot sizes: settle it
+        num = font(size)
+        ink = -g.textbbox((0, 0), step, font=num, anchor='ls')[1]
+        size = round(size * span / ink)
+    num = font(size)
+    x0 = at(col, 0)[0]
+    left = g.textbbox((0, 0), step, font=num, anchor='ls')[0]
+    g.text((x0 - left, last[1]), step, font=num, fill=0, anchor='ls')
+    tx = col + (g.textbbox((0, 0), step, font=num, anchor='ls')[2] - left) / dots(k) + 1.5
     for i, t in enumerate(title):
         g.text(at(tx, 5.6 + i * 4.0), t, font=tf, fill=0, anchor='ls')
     bf = font(dots(2.0 * k), bold=False)
