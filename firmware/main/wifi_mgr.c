@@ -129,7 +129,7 @@ static void load_ap_name(const uint8_t *mac)
     }
 }
 
-/* The .local name: the hotspot name made web-safe ("Dkhan's Arcade" -> dkhans-arcade), or
+/* The .local name: the hotspot name made web-safe ("Dana's Arcade" -> danas-arcade), or
    arcade-xxxx (from the chip ID) while the board still has its default name. */
 static void make_hostname(void)
 {
@@ -141,7 +141,7 @@ static void make_hostname(void)
     if (strcmp(s_ap_ssid, s_default_ssid) != 0) {
         for (const unsigned char *p = (const unsigned char *)s_ap_ssid; *p && n < sizeof(out) - 1; p++) {
             if (*p == '\'') {
-                continue; // Dkhan's -> dkhans
+                continue; // Dana's -> danas
             }
             if (p[0] == 0xE2 && p[1] == 0x80 && p[2] == 0x99) {
                 p += 2; // the curly apostrophe iPhones type

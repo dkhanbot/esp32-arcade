@@ -63,7 +63,7 @@ Open **Wi-Fi settings** at the bottom of the arcade's home page to:
 
 - **Rename the hotspot.** Everyone on it is disconnected and needs to join the new name.
 - **Join your home Wi-Fi** (optional). The arcade then also works from any device on your home
-  network, at the address shown on that page (like `http://dkhans-arcade.local` for "Dkhan's
+  network, at the address shown on that page (like `http://danas-arcade.local` for "Dana's
   Arcade", or `http://arcade-1a2b.local` on an unnamed board). Its own hotspot stays on either way.
 
 ## Something not working?
