@@ -111,7 +111,7 @@ def wrap(g, s, f, max_w):
     return lines + [line] if line else lines
 
 
-def step_label(name, w, h, step, payload, title, body, foot, notes):
+def step_label(name, w, h, step, payload, title, lines, notes):
     """One step per 50 x 30 label: a big code on the left, the step and instructions on the right.
     Laid out for 50 x 30 mm and scaled to fit other sizes."""
     k = min(w / 50, h / 30)
@@ -140,15 +140,16 @@ def step_label(name, w, h, step, payload, title, body, foot, notes):
     tx = col + (g.textbbox((0, 0), step, font=num, anchor='ls')[2] - left) / dots(k) + 1.5
     for i, t in enumerate(title):
         g.text(at(tx, 5.6 + i * 4.0), t, font=tf, fill=0, anchor='ls')
-    bf = font(dots(2.0 * k), bold=False)
-    y = 15.2
-    for line in wrap(g, body, bf, dots(col_w * k)):
-        g.text(at(col, y), line, font=bf, fill=0, anchor='ls')
-        y += 2.6
-    ff = font(dots(1.8 * k))
-    for line in wrap(g, foot, ff, dots(col_w * k)):
-        g.text(at(col, max(y + 0.6, 0)), line, font=ff, fill=0, anchor='ls')
-        y += 2.4
+    # Instructions: (text, bold) pairs; plain text 2.0 mm, bold 1.8 mm, a gap where they meet.
+    y, prev = 15.2, None
+    for t, bold in lines:
+        f = font(dots((1.8 if bold else 2.0) * k), bold=bold)
+        if prev is not None and bold != prev:
+            y += 1.2
+        for line in wrap(g, t, f, dots(col_w * k)):
+            g.text(at(col, y), line, font=f, fill=0, anchor='ls')
+            y += 2.4 if bold else 2.6
+        prev = bold
     if y > 29.2:
         notes.append(f'WARNING: step {step} text runs off the bottom of the label; shorten it')
     return img
@@ -196,9 +197,9 @@ def make(name, label, lid_mm, out_dir, fit=None):
     rounds = {'top': ('1', wifi_payload(name), 'Scan to join Wi-Fi', 'Flip for step 2'),
               'bottom': ('2', ARCADE_URL, 'Scan to join game', 'After step 1')}
     steps = {'step1': ('1', wifi_payload(name), ['Join', 'Wi-Fi'],
-                       'Scan to Join', f'Wi-Fi: {name}'),
+                       [('Scan to Join', False), (f'Wi-Fi: {name}', True)]),
              'step2': ('2', ARCADE_URL, ['Play', 'Games'],
-                       'Once joined, scan this code to open the arcade.', 'Or open 192.168.4.1')}
+                       [(f'On Wi-Fi:\n{name}', True), ('Scan to\nOpen Arcade', False)])}
     for kind in ('card', 'step1', 'step2', 'top', 'bottom'):
         notes = []
         if kind == 'card':
