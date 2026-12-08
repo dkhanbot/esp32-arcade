@@ -79,4 +79,5 @@ Open **Wi-Fi settings** at the bottom of the arcade's home page to:
 
 Pocket Arcade runs [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) and includes free games by
 their authors; credits and licenses are on the Retro Console page and in
-[DEVELOPERS.md](DEVELOPERS.md#licenses), which also covers how the arcade is built.
+[DEVELOPERS.md](DEVELOPERS.md#licenses), which also covers how the arcade is built. Pocket Arcade's own
+code is MIT licensed (see [LICENSE](LICENSE)).

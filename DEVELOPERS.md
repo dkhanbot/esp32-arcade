@@ -52,6 +52,9 @@ add a section to `web/retro/index.html`. Each core is about 1 MB; the web area h
 
 ## Licenses
 
+Pocket Arcade's own code is under the [MIT License](LICENSE). The third-party parts below keep
+their own licenses.
+
 The emulator is [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL-3.0) with the libretro
 FCEUmm and Stella 2014 cores (GPL-2.0); see `web/retro/ejs/SOURCE.txt`. Bundled games: Thwaite and
 Concentration Room (GPL-3.0) and robotfindskitten (Zlib) by Damian Yerrick, Berta and Butterflies by
