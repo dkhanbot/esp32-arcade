@@ -199,7 +199,7 @@ def make(name, label, lid_mm, out_dir, fit=None):
     steps = {'step1': ('1', wifi_payload(name), ['Join', 'Wi-Fi'],
                        [('Scan to Join', False), (f'Wi-Fi: {name}', True)]),
              'step2': ('2', ARCADE_URL, ['Play', 'Games'],
-                       [('Scan:', False), (f'Open {name}', True)])}
+                       [('Scan to open:', False), (name, True)])}
     for kind in ('card', 'step1', 'step2', 'top', 'bottom'):
         notes = []
         if kind == 'card':
