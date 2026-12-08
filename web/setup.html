@@ -14,6 +14,10 @@
   #state b.ok { color: var(--ok); }
   #state b.bad { color: var(--danger); }
   #msg { min-height: 1.4em; }
+  #addr { border-color: var(--ok); }
+  #addr h2 { margin-top: 0; }
+  #addr .big { font-size: 1.6rem; font-weight: 700; word-break: break-all; }
+  #addr ol { margin: 8px 0; padding-left: 1.3em; }
 </style>
 </head>
 <body>
@@ -21,6 +25,7 @@
   <h1>Wi-Fi <span>Settings</span></h1>
 
   <div class="card" id="state"><p class="muted">Loading…</p></div>
+  <div class="card" id="addr" hidden></div>
 
   <div class="card">
     <h2 style="margin-top:0">Hotspot name</h2>
@@ -68,16 +73,18 @@ async function api(path, body) {
   return r.json();
 }
 
+let joining = false;  // set by Connect, so the address is scrolled into view once it's known
+let lastAddr = '';    // only redraw the address card when it changes (keeps any text selection)
+
 async function refresh() {
   let s;
   try { s = await api('/api/status'); } catch { return; }
+  showAddress(s);
   let home;
   if (!s.homeSsid) {
     home = 'Not set up';
   } else if (s.homeConnected) {
-    home = `<b class="ok">Connected</b> to ${esc(s.homeSsid)}<br>
-      On that network, open <a href="http://${s.homeIp}/">http://${s.homeIp}</a>
-      or <a href="http://${s.hostname}.local/">http://${s.hostname}.local</a>`;
+    home = `<b class="ok">Connected</b> to ${esc(s.homeSsid)}`;
   } else {
     home = `<b class="bad">${esc(s.homeError || 'Connecting…')}</b> (${esc(s.homeSsid)})`;
   }
@@ -92,6 +99,35 @@ async function refresh() {
 }
 
 let defaultName = '';
+
+// Once the arcade is on home Wi-Fi: its home address, big, with what to do with it.
+function showAddress(s) {
+  const box = $('addr');
+  let html = '';
+  if (s.homeConnected && s.homeIp) {
+    const url = `http://${s.homeIp}`;
+    const onHotspot = new URL(s.hotspotUrl).hostname === location.hostname;
+    html = `<h2>Your arcade's home address</h2>
+      <p class="big"><a href="${url}/">${url}</a></p>
+      ${onHotspot ? `<ol class="muted">
+        <li>Write it down or take a screenshot.</li>
+        <li>Switch this device back to <b>${esc(s.homeSsid)}</b>.</li>
+        <li>Open <b>${url}</b> and bookmark it. Play from there to keep your internet.</li>
+      </ol>` : '<p class="muted">Bookmark it and play from there.</p>'}
+      <p class="muted">Forgot it? Scan code 1, then code 2 on the arcade's card: the arcade's home page
+        shows it. Some networks also reach it at
+        <a href="http://${s.hostname}.local/">http://${s.hostname}.local</a>.</p>`;
+  }
+  if (html === lastAddr) return;
+  lastAddr = html;
+  box.innerHTML = html;
+  box.hidden = !html;
+  if (html && joining) {
+    joining = false;
+    $('msg').textContent = 'Connected. The home address is shown at the top.';
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
 
 async function rename(name) {
   if (new TextEncoder().encode(name).length > 32) {
@@ -134,9 +170,11 @@ $('form').onsubmit = async (e) => {
   try {
     const r = await api('/api/wifi', { ssid: $('ssid').value, password: $('pass').value });
     $('msg').textContent = r.ok ? 'Saved. Checking connection…' : r.error;
-    if (r.ok) $('pass').value = '';
+    if (r.ok) { $('pass').value = ''; joining = true; }
   } catch {
-    $('msg').textContent = 'Saved. If this page stopped responding, rejoin the arcade hotspot.';
+    joining = true;
+    $('msg').textContent = 'Saved. If this page stops responding, your device may have switched Wi-Fi: '
+      + 'rejoin the arcade (code 1), then open code 2. The home page shows the arcade\'s home address.';
   }
   setTimeout(refresh, 4000);
 };

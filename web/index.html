@@ -15,6 +15,11 @@
   }
   .links a:active { transform: scale(.98); }
   .links a:hover { border-color: var(--accent2); }
+  #homeTip { margin-top: 0; }
+  #homeTip h2 { margin-top: 0; }
+  #homeTip .addr { font-size: 1.6rem; font-weight: 700; margin: 10px 0; word-break: break-all; }
+  #homeTip ol { margin: 8px 0; padding-left: 1.3em; }
+  #homeTip .btn { display: inline-block; text-decoration: none; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -38,20 +43,37 @@
     <a href="/setup.html">📶 Wi-Fi settings</a>
   </nav>
 
-  <footer class="muted">
-    <p id="offline">On the arcade's own Wi-Fi this device has no internet. To keep it, put the arcade on your home
-      Wi-Fi in <b style="white-space:nowrap">Wi-Fi settings</b>.</p>
-  </footer>
+  <!-- Filled in by the script, only when this page is opened over the arcade's own hotspot. -->
+  <div class="card" id="homeTip" hidden></div>
 </main>
 <script>
 // A personalised board (hotspot renamed, e.g. "Dana's Arcade") shows its own name here.
 fetch('/api/status').then((r) => r.json()).then((s) => {
-  // The no-internet note only applies on the arcade's own hotspot, not when reached via home Wi-Fi.
-  if (s.hotspotUrl && new URL(s.hotspotUrl).hostname !== location.hostname) {
-    document.getElementById('offline').hidden = true;
+  const esc = (t) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  // On the arcade's own hotspot this device has no internet: nudge towards playing over home Wi-Fi.
+  // Opened over home Wi-Fi (a different address), there's nothing to say.
+  if (s.hotspotUrl && new URL(s.hotspotUrl).hostname === location.hostname) {
+    const tip = document.getElementById('homeTip');
+    if (s.homeConnected && s.homeIp) {
+      const url = `http://${s.homeIp}`;
+      tip.innerHTML = `<h2>Play with your internet on</h2>
+        <p class="muted">You're on the arcade's own Wi-Fi, so other apps have no internet right now.
+          This arcade is also on your home Wi-Fi at:</p>
+        <p class="addr">${url}</p>
+        <ol class="muted">
+          <li>Switch this device back to <b>${esc(s.homeSsid)}</b>.</li>
+          <li>Open <b>${url}</b> and bookmark it.</li>
+        </ol>
+        <p class="muted">Play from that address, not 192.168.4.1, to keep your internet.</p>`;
+    } else {
+      tip.innerHTML = `<h2>Want internet while you play?</h2>
+        <p class="muted">On the arcade's own Wi-Fi this device has no internet. Put the arcade on your
+          home Wi-Fi once, then play from there with your internet working.</p>
+        <a class="btn" href="/setup.html">Set up home Wi-Fi</a>`;
+    }
+    tip.hidden = false;
   }
   if (!s.hotspot || s.hotspot === s.hotspotDefault) return;
-  const esc = (t) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const m = s.hotspot.match(/^(.*\S)\s+(\S+)$/);  // colour the last word, like "Pocket Arcade"
   document.getElementById('title').innerHTML = m ? `${esc(m[1])} <span>${esc(m[2])}</span>` : esc(s.hotspot);
   document.title = s.hotspot;
