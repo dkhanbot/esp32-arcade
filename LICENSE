@@ -19,7 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-Third-party parts keep their own licenses: EmulatorJS and its cores in
-web/retro/ejs/, the games in web/retro/games/, and the DNS server in
-firmware/components/dns_server/. See DEVELOPERS.md#licenses.
