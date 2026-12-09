@@ -14,7 +14,8 @@ import sys
 # antenna connector bottom left (2.5-5.4 mm in from the R edge), its plug and cable pointing off the far end.
 L, W, T = 21.39, 17.72, 1.21     # length (without the USB-C overhang), width, PCB thickness
 USB_UP = 4.45 - T                # USB-C housing above the board top
-SHIELD_UP = 3.75 - T             # shield can above the board top
+PLUG_UP = 3.75 - T               # antenna plug (with cable) above the board top: the tallest part after USB-C
+SHIELD_UP = 2.0                  # shield can above the board top: not measured, lower than the plug
 PIN_PITCH, PIN_ROWS = 2.54, 15.24  # XIAO standard: 7 pins per side, rows 0.6 in apart
 
 # Antenna: Seeed 2.4G A-02 sticker antenna. Cable soldered to the middle of its face and running
@@ -42,7 +43,10 @@ BAY_PAD = 0.6                    # extra bay length around the antenna
 PLUG_OUT = 4.0                   # the antenna plug overhangs the board's far end about 2 mm: the cover starts past it and the cable's drop
 IN_WALL = 0.8                    # bay walls under the cover
 COVER_C = 0.05                   # cover skirt to bay wall, per side (0.1 slid off too easily, Dec 8)
-COVER_T = zl(5)                  # cover top, 0.84: it prints top face down, so this is its first 5 layers
+COVER_T = zl(4)                  # cover top, 0.68: it prints top face down, so this is its first 4 layers
+COVER_X0 = 15.5                  # the cover reaches over the board's far end from here: past the shield's end, over
+                                 # the antenna plug (16.6-18.9) and the Sense connector; shield, buttons, LED stay open
+COVER_IN = next(zl(n) for n in range(1, 99) if zl(n) >= FLOOR + T + PLUG_UP + 0.25 - 1e-9)  # underside: 0.25 over the plug
 
 def box(xa, xb, ya, yb, za, zb):
     return (min(xa, xb), max(xa, xb), min(ya, yb), max(ya, yb), min(za, zb), max(za, zb))
@@ -146,18 +150,22 @@ def sleeve(c=SIDE_C):
 
 
 def cover(c=SIDE_C, flip=True):
-    """Cover over the cable zone and the antenna bay: a plate on the bay walls, skirts in the recess.
-    flip: top face down on z = 0, the way it prints."""
+    """Cover from just past the shield to the far end, over the antenna plug, the cable and the antenna.
+    Over the board it rests on the side walls; over the bay its skirts drop into the walls' recess.
+    Its top is level all along, just above the plug. flip: top face down on z = 0, the way it prints."""
     k = layout(c)
     ya, yb, yi0, yi1, cx0, bay1, xend = (k[n] for n in ('ya', 'yb', 'yi0', 'yi1', 'cx0', 'bay1', 'xend'))
     zb = FLOOR + LAYER                                             # skirt bottom: one layer clear of the floor's ledge
-    parts = [box(cx0, xend, ya, yb, TOP, TOP + COVER_T),
-             box(cx0, xend, ya, yi0 - IN_WALL - COVER_C, zb, TOP),
+    zt = COVER_IN + COVER_T
+    parts = [box(COVER_X0, xend, ya, yb, COVER_IN, zt),            # top
+             box(COVER_X0, xend, ya, yi0, TOP, COVER_IN),          # sides, resting on the wall tops
+             box(COVER_X0, xend, yi1, yb, TOP, COVER_IN),
+             box(bay1, xend, ya, yb, TOP, COVER_IN),               # far end, resting on the end wall
+             box(cx0, xend, ya, yi0 - IN_WALL - COVER_C, zb, TOP),  # skirts in the recess
              box(cx0, xend, yi1 + IN_WALL + COVER_C, yb, zb, TOP),
              box(bay1 + IN_WALL + COVER_C, xend, ya, yb, zb, TOP)]
     if flip:
-        h = TOP + COVER_T
-        parts = [(b[0], b[1], b[2], b[3], h - b[5], h - b[4]) for b in parts]
+        parts = [(b[0], b[1], b[2], b[3], zt - b[5], zt - b[4]) for b in parts]
     return parts
 
 
@@ -171,4 +179,4 @@ if __name__ == '__main__':
         n = write_stl(os.path.join(out, f'{name}.stl'), parts)
         print(f'{name}.stl: {n} triangles')
     print(f'sleeve {k["xend"]:.1f} x {k["yb"] - k["ya"]:.1f} x {TOP:.1f} mm; '
-          f'{TOP + COVER_T:.1f} mm tall with the cover, which is {k["xend"] - k["cx0"]:.1f} mm long')
+          f'{COVER_IN + COVER_T:.2f} mm tall with the cover, which is {k["xend"] - COVER_X0:.1f} mm long')
