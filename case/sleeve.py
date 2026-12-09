@@ -17,17 +17,27 @@ USB_UP = 4.45 - T                # USB-C housing above the board top
 SHIELD_UP = 3.75 - T             # shield can above the board top
 PIN_PITCH, PIN_ROWS = 2.54, 15.24  # XIAO standard: 7 pins per side, rows 0.6 in apart
 
+# Antenna: Seeed 2.4G A-02 sticker antenna. Cable soldered to the middle of its face and running
+# along the face to one short end; that end faces the board.
+ANT_L, ANT_W, ANT_T = 38.0, 17.0, 2.0  # 2.0 = thickest point, the solder blob
+CABLE = 50.0                     # with the plug; flexible
+
 # Print (Bambu X1C, 0.4 mm nozzle, 0.2 mm layers, white PLA)
 FLOOR = 0.8                      # 4 layers
-WALL = 1.2                       # 3 lines
+WALL = 1.6                       # 4 lines; along the antenna bay: 0.8 wall plus a 0.8 recess for the cover's skirt
 LIP_Z = FLOOR + 1.4              # lip underside: board top + 0.19 mm, on a layer boundary
-LIP_T = 0.6
-TOP = LIP_Z + LIP_T              # side walls' top
+TOP = FLOOR + 2.4                # walls' top; the bay is 2.4 deep, the antenna at most 2.0
 LIP_OVER = 1.4                   # how far the lips reach over the board: just past the pin-hole centres
 LIP_X = (0.0, L)                 # full length: R/B buttons, LEDs and the antenna connector all sit 2.3+ mm in from the edges
 END_GAP = 0.2                    # board end to the stop
 STOP = 1.2                       # stop behind the board, only as tall as the PCB: the antenna cable passes over it
-
+SIDE_C = 0.15                    # board side clearance per side: set from the fit test
+ZONE = 10.0                      # between the stop and the antenna: the cable's slack lies here in an S-bend
+BAY_PAD = 0.6                    # extra bay length around the antenna
+PLUG_OUT = 4.0                   # the antenna plug overhangs the board's far end about 2 mm: the cover starts past it and the cable's drop
+IN_WALL = 0.8                    # bay walls under the cover
+COVER_C = 0.1                    # cover skirt to bay wall, per side
+COVER_T = 0.8                    # cover top
 
 def box(xa, xb, ya, yb, za, zb):
     return (min(xa, xb), max(xa, xb), min(ya, yb), max(ya, yb), min(za, zb), max(za, zb))
@@ -103,8 +113,57 @@ def fit_test():
     return out
 
 
+def layout(c=SIDE_C):
+    """Key x and y positions of the sleeve for board side clearance c."""
+    d = dict(yi0=-c, yi1=W + c)
+    d.update(ya=d['yi0'] - WALL, yb=d['yi1'] + WALL)
+    d['stop0'] = L + END_GAP
+    d['stop1'] = d['stop0'] + STOP
+    d['ant0'] = d['stop1'] + ZONE + BAY_PAD / 2
+    d['bay1'] = d['ant0'] + ANT_L + BAY_PAD / 2
+    d['xend'] = d['bay1'] + WALL
+    d['cx0'] = L + PLUG_OUT
+    return d
+
+
+def sleeve(c=SIDE_C):
+    """The whole sleeve: board pocket (full walls), then the bay with thin walls the cover slips over."""
+    k = layout(c)
+    ya, yb, yi0, yi1, cx0, bay1, xend = (k[n] for n in ('ya', 'yb', 'yi0', 'yi1', 'cx0', 'bay1', 'xend'))
+    rec = cx0 - COVER_C                                          # where the recess for the cover starts
+    return [box(0, xend, ya, yb, 0, FLOOR),                        # floor, full length and width
+            box(0, rec, ya, yi0, FLOOR, TOP), box(0, rec, yi1, yb, FLOOR, TOP),       # pocket walls
+            box(rec, xend - WALL + IN_WALL, yi0 - IN_WALL, yi0, FLOOR, TOP),        # bay walls
+            box(rec, xend - WALL + IN_WALL, yi1, yi1 + IN_WALL, FLOOR, TOP),
+            box(bay1, bay1 + IN_WALL, yi0 - IN_WALL, yi1 + IN_WALL, FLOOR, TOP),    # far end wall
+            box(*LIP_X, yi0, LIP_OVER, LIP_Z, TOP), box(*LIP_X, W - LIP_OVER, yi1, LIP_Z, TOP),  # lips
+            box(k['stop0'], k['stop1'], yi0, yi1, FLOOR, FLOOR + T)]   # stop
+
+
+def cover(c=SIDE_C, flip=True):
+    """Cover over the cable zone and the antenna bay: a plate on the bay walls, skirts in the recess.
+    flip: top face down on z = 0, the way it prints."""
+    k = layout(c)
+    ya, yb, yi0, yi1, cx0, bay1, xend = (k[n] for n in ('ya', 'yb', 'yi0', 'yi1', 'cx0', 'bay1', 'xend'))
+    zb = FLOOR + 0.2                                               # skirt bottom: clear of the floor's ledge
+    parts = [box(cx0, xend, ya, yb, TOP, TOP + COVER_T),
+             box(cx0, xend, ya, yi0 - IN_WALL - COVER_C, zb, TOP),
+             box(cx0, xend, yi1 + IN_WALL + COVER_C, yb, zb, TOP),
+             box(bay1 + IN_WALL + COVER_C, xend, ya, yb, zb, TOP)]
+    if flip:
+        h = TOP + COVER_T
+        parts = [(b[0], b[1], b[2], b[3], h - b[5], h - b[4]) for b in parts]
+    return parts
+
+
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stl')
     os.makedirs(out, exist_ok=True)
     n = write_stl(os.path.join(out, 'fit_test.stl'), fit_test())
     print(f'fit_test.stl: {n} triangles; clearances per side {FIT_CLEARANCES} mm (1, 2, 3 bumps)')
+    k = layout()
+    for name, parts in (('sleeve', sleeve()), ('cover', cover())):
+        n = write_stl(os.path.join(out, f'{name}.stl'), parts)
+        print(f'{name}.stl: {n} triangles')
+    print(f'sleeve {k["xend"]:.1f} x {k["yb"] - k["ya"]:.1f} x {TOP:.1f} mm; '
+          f'{TOP + COVER_T:.1f} mm tall with the cover, which is {k["xend"] - k["cx0"]:.1f} mm long')

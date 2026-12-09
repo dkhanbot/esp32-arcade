@@ -10,5 +10,10 @@ Concept renders for a 3D-printed case for the XIAO ESP32-S3. Sizes are placehold
 Render (needs `pyvista`, `numpy` and `pillow`): `python longsleeve.py <output-folder>`
 
 Printable parts: `python3 case/sleeve.py` (plain Python, nothing to install) writes STL files to
-`case/stl/`. So far `fit_test.stl`: three short board pockets with different side clearances
-(1, 2, 3 bumps = 0.05, 0.15, 0.25 mm per side) to find the friction fit before the full sleeve.
+`case/stl/`:
+- `fit_test.stl`: three short board pockets with different side clearances (1, 2, 3 bumps =
+  0.05, 0.15, 0.25 mm per side) to find the friction fit. Set `SIDE_C` to the winner.
+- `sleeve.stl`: the long sleeve, 73 x 21.2 x 3.2 mm. Board pocket with lips, a low stop, a cable
+  zone where the antenna cable's slack lies in an S-bend, and the antenna bay.
+- `cover.stl`: slips over the cable zone and the bay (4.0 mm tall there), flush with the sides.
+  Friction fit (`COVER_C`). Prints top face down, as written.
