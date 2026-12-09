@@ -43,7 +43,7 @@ BAY_PAD = 0.6                    # extra bay length around the antenna
 PLUG_OUT = 4.0                   # the antenna plug overhangs the board's far end about 2 mm: the cover starts past it and the cable's drop
 IN_WALL = 0.8                    # bay walls under the cover
 COVER_C = 0.05                   # cover skirt to bay wall, per side (0.1 slid off too easily, Dec 8)
-COVER_T = zl(4)                  # cover top, 0.68: it prints top face down, so this is its first 4 layers
+COVER_T = zl(5)                  # cover top, 0.84: it prints top face down, so this is its first 5 layers (0.68 felt too thin on paper)
 COVER_X0 = 15.5                  # the cover reaches over the board's far end from here: past the shield's end, over
                                  # the antenna plug (16.6-18.9) and the Sense connector; shield, buttons, LED stay open
 COVER_IN = next(zl(n) for n in range(1, 99) if zl(n) >= FLOOR + T + PLUG_UP + 0.25 - 1e-9)  # underside: 0.25 over the plug
