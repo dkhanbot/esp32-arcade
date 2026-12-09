@@ -41,7 +41,7 @@ ZONE = 5.0                       # stop to antenna: room for the cable to drop o
 BAY_PAD = 0.6                    # extra bay length around the antenna
 PLUG_OUT = 4.0                   # the antenna plug overhangs the board's far end about 2 mm: the cover starts past it and the cable's drop
 IN_WALL = 0.8                    # bay walls under the cover
-COVER_C = 0.1                    # cover skirt to bay wall, per side
+COVER_C = 0.05                   # cover skirt to bay wall, per side (0.1 slid off too easily, Dec 8)
 COVER_T = zl(5)                  # cover top, 0.84: it prints top face down, so this is its first 5 layers
 
 def box(xa, xb, ya, yb, za, zb):
