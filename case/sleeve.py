@@ -37,7 +37,7 @@ END_GAP = 0.2                    # board end to the stop
 STOP = 1.2                       # stop behind the board, only as tall as the PCB: the antenna cable passes over it
 STOP_TOP = max(zl(n) for n in range(1, 99) if zl(n) <= FLOOR + T)  # 1.96, just under the board top
 SIDE_C = 0.25                    # board side clearance per side: the loosest fit-test piece, preferred (Dec 8, printed at 0.2)
-ZONE = 10.0                      # between the stop and the antenna: the cable's slack lies here in an S-bend
+ZONE = 5.0                       # stop to antenna: room for the cable to drop off the plug; its slack loops over the antenna (test print Dec 8: 10 mm left an empty gap)
 BAY_PAD = 0.6                    # extra bay length around the antenna
 PLUG_OUT = 4.0                   # the antenna plug overhangs the board's far end about 2 mm: the cover starts past it and the cable's drop
 IN_WALL = 0.8                    # bay walls under the cover
