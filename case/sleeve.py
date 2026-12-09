@@ -10,7 +10,8 @@ import os
 import struct
 import sys
 
-# Board, measured with calipers (Dec 8, 2026)
+# Board, measured with calipers (Dec 8, 2026). Top view, USB-C up: R button top left, B top right,
+# antenna connector bottom left (2.5-5.4 mm in from the R edge), its plug and cable pointing off the far end.
 L, W, T = 21.39, 17.72, 1.21     # length (without the USB-C overhang), width, PCB thickness
 USB_UP = 4.45 - T                # USB-C housing above the board top
 SHIELD_UP = 3.75 - T             # shield can above the board top
@@ -23,7 +24,7 @@ LIP_Z = FLOOR + 1.4              # lip underside: board top + 0.19 mm, on a laye
 LIP_T = 0.6
 TOP = LIP_Z + LIP_T              # side walls' top
 LIP_OVER = 1.4                   # how far the lips reach over the board: just past the pin-hole centres
-LIP_X = (4.0, 17.4)              # lips only along the middle pins, clear of whatever sits at the ends
+LIP_X = (0.0, L)                 # full length: R/B buttons, LEDs and the antenna connector all sit 2.3+ mm in from the edges
 END_GAP = 0.2                    # board end to the stop
 STOP = 1.2                       # stop behind the board, only as tall as the PCB: the antenna cable passes over it
 
