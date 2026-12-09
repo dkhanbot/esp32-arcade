@@ -22,22 +22,27 @@ PIN_PITCH, PIN_ROWS = 2.54, 15.24  # XIAO standard: 7 pins per side, rows 0.6 in
 ANT_L, ANT_W, ANT_T = 38.0, 17.0, 2.0  # 2.0 = thickest point, the solder blob
 CABLE = 50.0                     # with the plug; flexible
 
-# Print (Bambu X1C, 0.4 mm nozzle, 0.2 mm layers, white PLA)
-FLOOR = 0.8                      # 4 layers
+# Print (Bambu X1C, 0.4 mm nozzle, white PLA). Every height sits on a layer boundary, so the slicer
+# never has to round one: the gap under the lips is what it says. Bambu's 0.16 mm profile: first
+# layer 0.2, then 0.16. Printing with other layers? Change these two and rerun.
+FIRST, LAYER = 0.2, 0.16
+zl = lambda n: round(FIRST + (n - 1) * LAYER, 4)  # top of layer n
+FLOOR = zl(5)                    # 0.84
 WALL = 1.6                       # 4 lines; along the antenna bay: 0.8 wall plus a 0.8 recess for the cover's skirt
-LIP_Z = FLOOR + 1.4              # lip underside: board top + 0.19 mm, on a layer boundary
-TOP = FLOOR + 2.4                # walls' top; the bay is 2.4 deep, the antenna at most 2.0
+LIP_Z = next(zl(n) for n in range(1, 99) if zl(n) >= FLOOR + T + 0.18)  # lip underside: about 0.2 above the board
+TOP = zl(20)                     # walls' top, 3.24: the bay is 2.4 deep, the antenna at most 2.0
 LIP_OVER = 1.4                   # how far the lips reach over the board: just past the pin-hole centres
 LIP_X = (0.0, L)                 # full length: R/B buttons, LEDs and the antenna connector all sit 2.3+ mm in from the edges
 END_GAP = 0.2                    # board end to the stop
 STOP = 1.2                       # stop behind the board, only as tall as the PCB: the antenna cable passes over it
+STOP_TOP = max(zl(n) for n in range(1, 99) if zl(n) <= FLOOR + T)  # 1.96, just under the board top
 SIDE_C = 0.15                    # board side clearance per side: set from the fit test
 ZONE = 10.0                      # between the stop and the antenna: the cable's slack lies here in an S-bend
 BAY_PAD = 0.6                    # extra bay length around the antenna
 PLUG_OUT = 4.0                   # the antenna plug overhangs the board's far end about 2 mm: the cover starts past it and the cable's drop
 IN_WALL = 0.8                    # bay walls under the cover
 COVER_C = 0.1                    # cover skirt to bay wall, per side
-COVER_T = 0.8                    # cover top
+COVER_T = zl(5)                  # cover top, 0.84: it prints top face down, so this is its first 5 layers
 
 def box(xa, xb, ya, yb, za, zb):
     return (min(xa, xb), max(xa, xb), min(ya, yb), max(ya, yb), min(za, zb), max(za, zb))
@@ -51,12 +56,12 @@ def pocket(c, x0=0.0, y0=0.0, marks=0):
     parts = [box(x0, xe, ya, yb, 0, FLOOR),
              box(x0, xe, ya, y0 - c, FLOOR, TOP),
              box(x0, xe, y0 + W + c, yb, FLOOR, TOP),
-             box(x0 + L + END_GAP, xe, y0 - c, y0 + W + c, FLOOR, FLOOR + T),
+             box(x0 + L + END_GAP, xe, y0 - c, y0 + W + c, FLOOR, STOP_TOP),
              box(x0 + LIP_X[0], x0 + LIP_X[1], y0 - c, y0 + LIP_OVER, LIP_Z, TOP),
              box(x0 + LIP_X[0], x0 + LIP_X[1], y0 + W - LIP_OVER, y0 + W + c, LIP_Z, TOP)]
     for i in range(marks):
         mx = xe - 1.5 - i * 2.0
-        parts.append(box(mx - 0.5, mx + 0.5, ya + 0.1, ya + 1.1, TOP, TOP + 0.4))
+        parts.append(box(mx - 0.5, mx + 0.5, ya + 0.1, ya + 1.1, TOP, TOP + 3 * LAYER))
     return parts, (ya, yb, xe)
 
 
@@ -137,7 +142,7 @@ def sleeve(c=SIDE_C):
             box(rec, xend - WALL + IN_WALL, yi1, yi1 + IN_WALL, FLOOR, TOP),
             box(bay1, bay1 + IN_WALL, yi0 - IN_WALL, yi1 + IN_WALL, FLOOR, TOP),    # far end wall
             box(*LIP_X, yi0, LIP_OVER, LIP_Z, TOP), box(*LIP_X, W - LIP_OVER, yi1, LIP_Z, TOP),  # lips
-            box(k['stop0'], k['stop1'], yi0, yi1, FLOOR, FLOOR + T)]   # stop
+            box(k['stop0'], k['stop1'], yi0, yi1, FLOOR, STOP_TOP)]   # stop
 
 
 def cover(c=SIDE_C, flip=True):
@@ -145,7 +150,7 @@ def cover(c=SIDE_C, flip=True):
     flip: top face down on z = 0, the way it prints."""
     k = layout(c)
     ya, yb, yi0, yi1, cx0, bay1, xend = (k[n] for n in ('ya', 'yb', 'yi0', 'yi1', 'cx0', 'bay1', 'xend'))
-    zb = FLOOR + 0.2                                               # skirt bottom: clear of the floor's ledge
+    zb = FLOOR + LAYER                                             # skirt bottom: one layer clear of the floor's ledge
     parts = [box(cx0, xend, ya, yb, TOP, TOP + COVER_T),
              box(cx0, xend, ya, yi0 - IN_WALL - COVER_C, zb, TOP),
              box(cx0, xend, yi1 + IN_WALL + COVER_C, yb, zb, TOP),

@@ -15,5 +15,5 @@ Printable parts: `python3 case/sleeve.py` (plain Python, nothing to install) wri
   0.05, 0.15, 0.25 mm per side) to find the friction fit. Set `SIDE_C` to the winner.
 - `sleeve.stl`: the long sleeve, 73 x 21.2 x 3.2 mm. Board pocket with lips, a low stop, a cable
   zone where the antenna cable's slack lies in an S-bend, and the antenna bay.
-- `cover.stl`: slips over the cable zone and the bay (4.0 mm tall there), flush with the sides.
+- `cover.stl`: slips over the cable zone and the bay (4.1 mm tall there), flush with the sides.
   Friction fit (`COVER_C`). Prints top face down, as written.
