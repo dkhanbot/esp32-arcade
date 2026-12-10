@@ -43,7 +43,10 @@ BAY_PAD = 0.6                    # extra bay length around the antenna
 PLUG_OUT = 4.0                   # the antenna plug overhangs the board's far end about 2 mm: the cover starts past it and the cable's drop
 IN_WALL = 0.8                    # bay walls under the cover
 COVER_C = 0.05                   # cover skirt to bay wall, per side (0.1 slid off too easily, Dec 8)
-COVER_T = zl(5)                  # cover top, 0.84: it prints top face down, so this is its first 5 layers (0.68 felt too thin on paper)
+RIB = 0.15                       # crush ribs inside the cover's side skirts: how far each reaches in (so 0.1 presses into the bay wall)
+RIB_TEST = (0.10, 0.15, 0.20)    # cover_test.stl: one cover per rib size; 1, 2 and 3 bumps inside the top
+RIB_W, RIB_N = 1.0, 3            # rib width along the skirt, ribs per side
+COVER_T = zl(5)                 # cover top, 0.84: it prints top face down, so this is its first 5 layers (0.68 felt too thin on paper)
 COVER_X0 = 15.5                  # the cover reaches over the board's far end from here: past the shield's end, over
                                  # the antenna plug (16.6-18.9) and the Sense connector; shield, buttons, LED stay open
 COVER_IN = next(zl(n) for n in range(1, 99) if zl(n) >= FLOOR + T + PLUG_UP + 0.25 - 1e-9)  # underside: 0.25 over the plug
@@ -149,10 +152,12 @@ def sleeve(c=SIDE_C):
             box(k['stop0'], k['stop1'], yi0, yi1, FLOOR, STOP_TOP)]   # stop
 
 
-def cover(c=SIDE_C, flip=True):
+def cover(c=SIDE_C, flip=True, rib=RIB, marks=0, y0=0.0):
     """Cover from just past the shield to the far end, over the antenna plug, the cable and the antenna.
     Over the board it rests on the side walls; over the bay its skirts drop into the walls' recess.
-    Its top is level all along, just above the plug. flip: top face down on z = 0, the way it prints."""
+    Its top is level all along, just above the plug. flip: top face down on z = 0, the way it prints.
+    rib: crush ribs on the skirts' inner faces, pressing on the bay walls (a flat 0.05 gap slid off
+    too easily, Dec 9). marks: little bumps under the top, over the bay, to tell test pieces apart."""
     k = layout(c)
     ya, yb, yi0, yi1, cx0, bay1, xend = (k[n] for n in ('ya', 'yb', 'yi0', 'yi1', 'cx0', 'bay1', 'xend'))
     zb = FLOOR + LAYER                                             # skirt bottom: one layer clear of the floor's ledge
@@ -164,6 +169,17 @@ def cover(c=SIDE_C, flip=True):
              box(cx0, xend, ya, yi0 - IN_WALL - COVER_C, zb, TOP),  # skirts in the recess
              box(cx0, xend, yi1 + IN_WALL + COVER_C, yb, zb, TOP),
              box(bay1 + IN_WALL + COVER_C, xend, ya, yb, zb, TOP)]
+    if rib > 0:
+        s0, s1 = yi0 - IN_WALL - COVER_C, yi1 + IN_WALL + COVER_C   # skirts' inner faces
+        rz = next(zl(n) for n in range(1, 99) if zl(n) >= zb + 0.5)  # ribs start 0.5 up: the skirt lines up before they bite
+        xa, xb = cx0 + 3.0, bay1 - 3.0 - RIB_W
+        for i in range(RIB_N):
+            x = xa + i * (xb - xa) / (RIB_N - 1)
+            parts += [box(x, x + RIB_W, s0, s0 + rib, rz, TOP), box(x, x + RIB_W, s1 - rib, s1, rz, TOP)]
+    for i in range(marks):
+        mx = bay1 - 3.0 - i * 2.0
+        parts.append(box(mx - 0.5, mx + 0.5, W / 2 - 0.5, W / 2 + 0.5, COVER_IN - 3 * LAYER, COVER_IN))
+    parts = [(b[0], b[1], b[2] + y0, b[3] + y0, b[4], b[5]) for b in parts]
     if flip:
         parts = [(b[0], b[1], b[2], b[3], zt - b[5], zt - b[4]) for b in parts]
     return parts
@@ -178,5 +194,9 @@ if __name__ == '__main__':
     for name, parts in (('sleeve', sleeve()), ('cover', cover())):
         n = write_stl(os.path.join(out, f'{name}.stl'), parts)
         print(f'{name}.stl: {n} triangles')
+    width = k['yb'] - k['ya'] + 4.0
+    test = [b for i, r in enumerate(RIB_TEST) for b in cover(rib=r, marks=i + 1, y0=i * width)]
+    n = write_stl(os.path.join(out, 'cover_test.stl'), test)
+    print(f'cover_test.stl: {n} triangles; ribs {RIB_TEST} mm (1, 2, 3 bumps inside the top)')
     print(f'sleeve {k["xend"]:.1f} x {k["yb"] - k["ya"]:.1f} x {TOP:.1f} mm; '
           f'{COVER_IN + COVER_T:.2f} mm tall with the cover, which is {k["xend"] - COVER_X0:.1f} mm long')
