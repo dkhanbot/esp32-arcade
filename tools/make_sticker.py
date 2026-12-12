@@ -3,7 +3,7 @@
 
   stickers/<name>_card.png    fills a whole label, for the card in the gift box: the board's name,
                               "1 · Join Wi-Fi" and "2 · Launch games" (http://192.168.4.1) codes.
-  stickers/<name>_step1.png   one step per 50 x 30 label, e.g. for the bottom of the gift box: a big
+  stickers/<name>_step1.png   one step per 80 x 50 label, for the bottom of the gift box: a big
   stickers/<name>_step2.png   code on the left, the step and instructions on the right.
   stickers/<name>_top.png     round sticker for the top of the pill box: name and code 1 (join Wi-Fi).
   stickers/<name>_bottom.png  round sticker for the bottom: name and code 2 (open the arcade).
@@ -15,7 +15,7 @@ Print at 100% in the Niimbot app (no "scale to fit"). Every QR square is a whole
 dots, so the codes print sharp.
 
 One-time setup:   python3 -m venv tools/.venv && tools/.venv/bin/pip install segno pillow
-Make the labels:  tools/.venv/bin/python tools/make_sticker.py "Dana's Arcade" [--label 50x30] [--lid-mm 25.4]
+Make the labels:  tools/.venv/bin/python tools/make_sticker.py "Dana's Arcade" [--label 80x50] [--lid-mm 25.4]
 """
 import argparse
 import os
@@ -218,7 +218,7 @@ def make(name, label, lid_mm, out_dir, fit=None):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('name', help='the board\'s hotspot name, e.g. "Dana\'s Arcade"')
-    ap.add_argument('--label', default='50x30', help='label size in mm, width x height (default 50x30)')
+    ap.add_argument('--label', default='80x50', help='label size in mm, width x height (default 80x50, chosen Dec 8)')
     ap.add_argument('--lid-mm', type=float, default=25.4,
                     help='round sticker diameter = your circle punch (default 25.4, a 1 inch punch)')
     ap.add_argument('--fit-mm', type=float,

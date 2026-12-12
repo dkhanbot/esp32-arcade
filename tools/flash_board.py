@@ -10,7 +10,7 @@ What it does:
   2. writes the hotspot name into the board's settings (NVS) partition,
   3. flashes firmware + web files + settings in one pass and, unless --keep, wipes the
      "added games" area so the board starts clean,
-  4. makes the board's card and lid labels in stickers/ (needs the tools venv; see make_sticker.py).
+  4. makes the board's labels in stickers/, 80 x 50 unless --label (needs the tools venv; see make_sticker.py).
 After flashing it leaves the USB port alone: poking the XIAO's port right after a reset can
 leave it stuck until it's unplugged.
 """
@@ -39,6 +39,7 @@ def main():
     ap.add_argument('--port', help='serial port (default: the only /dev/cu.usbmodem*)')
     ap.add_argument('--keep', action='store_true', help="don't reset the board's settings and added games")
     ap.add_argument('--no-sticker', action='store_true')
+    ap.add_argument('--label', default='80x50', help='label size in mm, width x height (default 80x50)')
     args = ap.parse_args()
 
     if not 0 < len(args.name.encode()) <= 32:
@@ -79,7 +80,7 @@ def main():
     if not args.no_sticker:
         venv_py = os.path.join(ROOT, 'tools', '.venv', 'bin', 'python')
         if os.path.exists(venv_py):
-            run([venv_py, os.path.join(ROOT, 'tools', 'make_sticker.py'), args.name])
+            run([venv_py, os.path.join(ROOT, 'tools', 'make_sticker.py'), args.name, '--label', args.label])
         else:
             print('(Sticker skipped: create the tools venv first, see tools/make_sticker.py.)')
 
