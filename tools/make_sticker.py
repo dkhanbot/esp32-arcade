@@ -140,17 +140,19 @@ def step_label(name, w, h, step, payload, title, lines, notes):
     tx = col + (g.textbbox((0, 0), step, font=num, anchor='ls')[2] - left) / dots(k) + 1.5
     for i, t in enumerate(title):
         g.text(at(tx, 5.6 + i * 4.0), t, font=tf, fill=0, anchor='ls')
-    # Instructions: (text, bold) pairs; plain text 2.0 mm, bold 1.8 mm, a gap where they meet.
+    # Instructions: (text, bold[, size mm]); plain text 2.0 mm, bold 1.8 mm, a gap where they meet.
     y, prev = 15.2, None
-    for t, bold in lines:
-        f = font(dots((1.8 if bold else 2.0) * k), bold=bold)
+    for t, bold, *size in lines:
+        mm = size[0] if size else 1.8 if bold else 2.0
+        f = font(dots(mm * k), bold=bold)
         if prev is not None and bold != prev:
             y += 1.2
         for line in wrap(g, t, f, dots(col_w * k)):
             g.text(at(col, y), line, font=f, fill=0, anchor='ls')
-            y += 2.4 if bold else 2.6
+            y += mm + 0.6  # 2.4 for bold, 2.6 for plain, as before
         prev = bold
-    if y > 29.2:
+    y -= mm + 0.6  # y was the next line's baseline: check the last one actually drawn
+    if y > 29.2 - 2.0:
         notes.append(f'WARNING: step {step} text runs off the bottom of the label; shorten it')
     return img
 
@@ -197,9 +199,10 @@ def make(name, label, lid_mm, out_dir, fit=None):
     rounds = {'top': ('1', wifi_payload(name), 'Scan to join Wi-Fi', 'Flip for step 2'),
               'bottom': ('2', ARCADE_URL, 'Scan to join game', 'After step 1')}
     steps = {'step1': ('1', wifi_payload(name), ['Join', 'Wi-Fi'],
-                       [('Scan to Join', False), (f'Wi-Fi: {name}', True)]),
+                       [('Scan to join:', False), (name, True)]),
              'step2': ('2', ARCADE_URL, ['Play', 'Games'],
-                       [('Scan to open:', False), (name, True)])}
+                       [('Scan to open:', False), (name, True),
+                        (f'Or type in your browser:\n{ARCADE_URL}', False, 1.6)])}
     for kind in ('card', 'step1', 'step2', 'top', 'bottom'):
         notes = []
         if kind == 'card':
